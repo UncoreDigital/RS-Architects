@@ -1,0 +1,78 @@
+---
+import '../styles/tokens.css';
+import '../styles/global.css';
+import SiteHeader from '../components/site/SiteHeader.astro';
+import SiteFooter from '../components/site/SiteFooter.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  headerTheme?: 'dark-hero' | 'light';
+}
+
+const {
+  title = 'RS Architects — Architecture & Spatial Practice',
+  description = 'Editorial architectural practice led by Roshan Shah. Material honesty, spatial proportion, and context-driven design.',
+  headerTheme = 'light',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/png" href="/images/rs-logo.png" />
+    <link rel="apple-touch-icon" href="/images/rs-logo.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body id="top">
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    <SiteHeader theme={headerTheme} />
+
+    <main id="main-content">
+      <slot />
+    </main>
+
+    <SiteFooter />
+
+    <script>
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const revealItems = document.querySelectorAll('[data-reveal]');
+      const revealRules = document.querySelectorAll('[data-reveal-rule]');
+
+      if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+        revealItems.forEach((el) => el.setAttribute('data-reveal', 'visible'));
+        revealRules.forEach((el) => el.setAttribute('data-reveal-rule', 'visible'));
+      } else {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              if (entry.target.hasAttribute('data-reveal')) {
+                entry.target.setAttribute('data-reveal', 'visible');
+              }
+              if (entry.target.hasAttribute('data-reveal-rule')) {
+                entry.target.setAttribute('data-reveal-rule', 'visible');
+              }
+              observer.unobserve(entry.target);
+            });
+          },
+          { threshold: 0.14, rootMargin: '0px 0px -40px 0px' }
+        );
+
+        revealItems.forEach((el) => observer.observe(el));
+        revealRules.forEach((el) => observer.observe(el));
+      }
+    </script>
+  </body>
+</html>

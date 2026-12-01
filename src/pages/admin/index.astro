@@ -1,0 +1,430 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import DatumMark from '../../components/shared/DatumMark.astro';
+import { resolveMediaUrl } from '../../lib/supabase';
+import type { ProjectRow } from '../../types/database';
+
+const adminUser = Astro.locals.adminUser;
+const supabase = Astro.locals.supabase;
+
+if (!adminUser || !supabase) {
+  return Astro.redirect('/admin/login');
+}
+
+const { data, error } = await supabase
+  .from('projects')
+  .select('*')
+  .order('created_at', { ascending: false });
+
+const projects = (data ?? []) as ProjectRow[];
+const totalCount = projects.length;
+const publishedCount = projects.filter((p) => p.status === 'published').length;
+const draftCount = projects.filter((p) => p.status === 'draft').length;
+const archivedCount = projects.filter((p) => p.status === 'archived').length;
+const recentProjects = projects.slice(0, 6);
+
+const { count: newEnquiryCount } = await supabase
+  .from('contact_enquiries')
+  .select('id', { count: 'exact', head: true })
+  .eq('status', 'new');
+---
+
+<AdminLayout title="Dashboard — RS Architects Admin" activeNav="dashboard" userEmail={adminUser.email ?? ''}>
+  <header class="dash-header">
+    <div>
+      <p class="eyebrow">
+        <span class="eyebrow__index">CMS</span>
+        <span>Studio Overview</span>
+      </p>
+      <h1 class="section-heading dash-header__title">Project &amp; Archive Control</h1>
+    </div>
+
+    <div class="dash-header__actions">
+      <a href="/admin/projects/new" class="btn-editorial btn-editorial--rust">
+        <span>+ Add Project</span>
+      </a>
+      <a href="/admin/projects" class="btn-editorial">
+        <span>Manage Projects</span>
+      </a>
+      <a href="/admin/enquiries" class="btn-editorial">
+        <span>Enquiries ({newEnquiryCount ?? 0} New)</span>
+      </a>
+    </div>
+  </header>
+
+  {error && (
+    <div class="dash-alert" role="alert">
+      Unable to load projects from Supabase: {error.message}
+    </div>
+  )}
+
+  <!-- Metrics Grid -->
+  <section class="metrics-grid" aria-label="Project statistics">
+    <article class="metric-card">
+      <span class="metric-card__label">Total Projects</span>
+      <span class="metric-card__value">{totalCount}</span>
+    </article>
+    <article class="metric-card">
+      <span class="metric-card__label">Published</span>
+      <span class="metric-card__value metric-card__value--rust">{publishedCount}</span>
+    </article>
+    <article class="metric-card">
+      <span class="metric-card__label">Drafts</span>
+      <span class="metric-card__value">{draftCount}</span>
+    </article>
+    <article class="metric-card">
+      <span class="metric-card__label">Archived</span>
+      <span class="metric-card__value">{archivedCount}</span>
+    </article>
+  </section>
+
+  <!-- Repeatable Demo Catalogue Importer -->
+  <!-- <section class="demo-seed-panel">
+    <div class="demo-seed-panel__info">
+      <div class="demo-seed-panel__tag">
+        <DatumMark size={13} accent />
+        <span>DEMO DATA SETUP (IDEMPOTENT)</span>
+      </div>
+      <h2>Import Demonstration Projects &amp; Media into Supabase</h2>
+      <p>
+        Populates your <code>projects</code> table, <code>project_media</code> records, and
+        <code>project-media</code> Storage bucket with the 6 architectural demonstration projects using the local
+        assets in <code>public/images/demo/</code>. Safe to re-run: existing slugs are skipped without duplicating.
+      </p> 
+    </div>
+
+    <div class="demo-seed-panel__action">
+      <button type="button" class="btn-editorial" data-seed-demo-btn>
+        <span>Import Demo Catalogue</span>
+      </button>
+      <p class="demo-seed-status" role="status" aria-live="polite" hidden data-seed-status></p>
+    </div>
+  </section> -->
+
+  <!-- Recently Added Projects -->
+  <section class="recent-panel">
+    <div class="recent-panel__head">
+      <h2>Recently Added Projects</h2>
+      <a href="/admin/projects" class="link-rule">View Full Catalogue &rarr;</a>
+    </div>
+
+    {recentProjects.length === 0 ? (
+      <div class="recent-empty">
+        <p>No projects stored in Supabase yet. Add a project or import the demonstration catalogue above.</p>
+      </div>
+    ) : (
+      <div class="table-scroll">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Cover</th>
+              <th>Project Title</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Featured</th>
+              <th>Order</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {recentProjects.map((project) => (
+              <tr>
+                <td>
+                  <div class="thumb-box">
+                    <img
+                      src={resolveMediaUrl(project.cover_image_path)}
+                      alt={project.title}
+                      width="64"
+                      height="42"
+                    />
+                  </div>
+                </td>
+                <td>
+                  <strong>{project.title}</strong>
+                  <span class="sub-slug">/{project.slug}</span>
+                </td>
+                <td>{project.category}</td>
+                <td>
+                  <span class:list={['status-pill', `status-pill--${project.status}`]}>{project.status}</span>
+                </td>
+                <td>{project.is_featured ? 'Featured' : '—'}</td>
+                <td class="font-mono">{project.display_order}</td>
+                <td>
+                  <a href={`/admin/projects/${project.id}/edit`} class="table-edit-link">
+                    Edit &rarr;
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </section>
+</AdminLayout>
+
+<script>
+  const seedBtn = document.querySelector('[data-seed-demo-btn]');
+  const seedStatus = document.querySelector('[data-seed-status]');
+
+  seedBtn?.addEventListener('click', async () => {
+    if (!seedStatus) return;
+    seedBtn.setAttribute('disabled', 'true');
+    seedStatus.textContent = 'Uploading demo images and inserting records...';
+    seedStatus.removeAttribute('hidden');
+
+    try {
+      const res = await fetch('/api/admin/seed-demo', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        seedStatus.textContent = data.error || 'Demo import failed.';
+        seedBtn.removeAttribute('disabled');
+        return;
+      }
+      const errNote = data.errors?.length ? ` (${data.errors.length} warnings)` : '';
+      seedStatus.textContent = `Done: ${data.created} created, ${data.skipped} skipped${errNote}. Reloading...`;
+      setTimeout(() => window.location.reload(), 900);
+    } catch {
+      seedStatus.textContent = 'Network error while importing demonstration data.';
+      seedBtn.removeAttribute('disabled');
+    }
+  });
+</script>
+
+<style>
+  .dash-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-bottom: 1.75rem;
+    border-bottom: 1px solid var(--rule-hairline-strong);
+    margin-bottom: 2rem;
+  }
+
+  .dash-header__title {
+    margin-top: 0.65rem;
+    font-size: clamp(1.85rem, 3.2vw, 2.75rem);
+  }
+
+  .dash-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }
+
+  .dash-alert {
+    padding: 1rem 1.25rem;
+    background-color: #f9eae8;
+    border-left: 3px solid #9e2a2b;
+    color: #5b1415;
+    margin-bottom: 1.75rem;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+  }
+
+  .metric-card {
+    background-color: var(--surface-plaster);
+    border: 1px solid var(--rule-hairline-strong);
+    padding: 1.35rem 1.5rem;
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .metric-card__label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .metric-card__value {
+    font-family: var(--font-serif);
+    font-size: 2.75rem;
+    line-height: 1;
+  }
+
+  .metric-card__value--rust {
+    color: var(--accent-rust);
+  }
+
+  .demo-seed-panel {
+    background-color: #fff;
+    border: 1px solid var(--rule-hairline-strong);
+    padding: 1.5rem;
+    margin-bottom: 2.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+
+  .demo-seed-panel__info {
+    max-width: 46rem;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .demo-seed-panel__tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    color: var(--accent-rust);
+  }
+
+  .demo-seed-panel__info h2 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 1.5rem;
+    margin: 0;
+  }
+
+  .demo-seed-panel__info p {
+    font-size: var(--text-small);
+    color: var(--ink-secondary);
+  }
+
+  .demo-seed-panel__info code {
+    font-family: var(--font-mono);
+    font-size: 0.8em;
+    background-color: var(--surface-plaster);
+    padding: 0.1rem 0.35rem;
+  }
+
+  .demo-seed-panel__action {
+    display: grid;
+    gap: 0.65rem;
+    justify-items: start;
+  }
+
+  .demo-seed-status {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--ink-secondary);
+  }
+
+  .recent-panel {
+    background-color: #fff;
+    border: 1px solid var(--rule-hairline-strong);
+    padding: 1.5rem;
+  }
+
+  .recent-panel__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .recent-panel__head h2 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 1.65rem;
+    margin: 0;
+  }
+
+  .recent-empty {
+    padding-block: 2rem;
+    color: var(--ink-muted);
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  .admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-small);
+  }
+
+  .admin-table th {
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    padding: 0.75rem 0.85rem;
+    border-bottom: 1px solid var(--rule-hairline-strong);
+  }
+
+  .admin-table td {
+    padding: 0.85rem;
+    border-bottom: 1px solid var(--rule-hairline);
+    vertical-align: middle;
+  }
+
+  .thumb-box {
+    width: 64px;
+    height: 42px;
+    overflow: hidden;
+    background-color: var(--surface-stone);
+    border: 1px solid var(--rule-hairline);
+  }
+
+  .thumb-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .sub-slug {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+  }
+
+  .status-pill {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: 1px solid currentColor;
+  }
+
+  .status-pill--published {
+    color: #215732;
+    background-color: #eaf4ec;
+  }
+
+  .status-pill--draft {
+    color: #7c4d12;
+    background-color: #fdf3e6;
+  }
+
+  .status-pill--archived {
+    color: var(--ink-muted);
+    background-color: var(--surface-plaster);
+  }
+
+  .table-edit-link {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+  }
+
+  .table-edit-link:hover {
+    text-decoration: underline;
+  }
+</style>

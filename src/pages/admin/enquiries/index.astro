@@ -1,0 +1,692 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import type { ContactEnquiryRow } from '../../../types/database';
+
+const adminUser = Astro.locals.adminUser;
+const supabase = Astro.locals.supabase;
+
+if (!adminUser || !supabase) {
+  return Astro.redirect('/admin/login');
+}
+
+const { data, error } = await supabase
+  .from('contact_enquiries')
+  .select('*')
+  .order('created_at', { ascending: false });
+
+const enquiries = (data ?? []) as ContactEnquiryRow[];
+const isMissingTable = Boolean(error && (error.code === 'PGRST205' || error.code === '42P01'));
+
+const counts = {
+  all: enquiries.length,
+  new: enquiries.filter((e) => e.status === 'new').length,
+  contacted: enquiries.filter((e) => e.status === 'contacted').length,
+  in_progress: enquiries.filter((e) => e.status === 'in_progress').length,
+  completed: enquiries.filter((e) => e.status === 'completed').length,
+};
+
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+---
+
+<AdminLayout title="Enquiries — RS Architects Admin" activeNav="enquiries" userEmail={adminUser.email ?? ''}>
+  <header class="enq-header">
+    <div>
+      <p class="eyebrow">
+        <span class="eyebrow__index">CMS</span>
+        <span>Client Transmittals</span>
+      </p>
+      <h1 class="section-heading enq-header__title">Enquiries ({counts.all})</h1>
+    </div>
+
+    <div class="enq-summary">
+      <span>New: <strong>{counts.new}</strong></span>
+      <span>Contacted: <strong>{counts.contacted}</strong></span>
+      <span>In Progress: <strong>{counts.in_progress}</strong></span>
+      <span>Completed: <strong>{counts.completed}</strong></span>
+    </div>
+  </header>
+
+  <p class="enq-feedback" role="status" aria-live="polite" hidden data-enq-feedback></p>
+
+  {isMissingTable ? (
+    <section class="enq-setup-card" role="alert">
+      <h2>Database Setup Required: <code>contact_enquiries</code></h2>
+      <p>
+        The <code>contact_enquiries</code> table does not exist in your Supabase project yet. Run the migration script at
+        <code>supabase/migrations/001_contact_enquiries.sql</code> inside your Supabase SQL Editor to create the table
+        and restrictive RLS policies.
+      </p>
+    </section>
+  ) : error ? (
+    <div class="enq-error" role="alert">Unable to load enquiries: {error.message}</div>
+  ) : (
+    <>
+      <div class="enq-toolbar">
+        <div class="enq-tabs" role="group" aria-label="Filter enquiries by status">
+          {[
+            { key: 'all', label: `All (${counts.all})` },
+            { key: 'new', label: `New (${counts.new})` },
+            { key: 'contacted', label: `Contacted (${counts.contacted})` },
+            { key: 'in_progress', label: `In Progress (${counts.in_progress})` },
+            { key: 'completed', label: `Completed (${counts.completed})` },
+          ].map((tab, idx) => (
+            <button
+              type="button"
+              class:list={['tab-btn', { 'is-active': idx === 0 }]}
+              data-enq-filter={tab.key}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <input
+          type="search"
+          class="enq-search"
+          placeholder="Search name, email, location..."
+          aria-label="Search enquiries"
+          data-enq-search
+        />
+      </div>
+
+      {enquiries.length === 0 ? (
+        <div class="enq-empty">
+          <p>No enquiries have been submitted yet. Submissions from the Homepage and Contact page will appear here.</p>
+        </div>
+      ) : (
+        <div class="enq-workspace">
+          <!-- Enquiry List -->
+          <div class="enq-list" data-enq-list>
+            {enquiries.map((item, idx) => (
+              <article
+                class:list={['enq-item', { 'is-selected': idx === 0 }]}
+                data-enq-item
+                data-id={item.id}
+                data-status={item.status}
+                data-search={`${item.name} ${item.email} ${item.project_type ?? ''} ${item.location ?? ''}`.toLowerCase()}
+                data-payload={JSON.stringify({
+                  ...item,
+                  formattedDate: formatDate(item.created_at),
+                })}
+              >
+                <div class="enq-item__top">
+                  <span class:list={['enq-pill', `enq-pill--${item.status}`]} data-item-pill>
+                    {item.status.replace('_', ' ')}
+                  </span>
+                  <time datetime={item.created_at}>{formatDate(item.created_at)}</time>
+                </div>
+                <h2 class="enq-item__name">{item.name}</h2>
+                <p class="enq-item__meta">
+                  {item.project_type || 'General Enquiry'}
+                  {item.location ? ` · ${item.location}` : ''}
+                </p>
+                <p class="enq-item__preview">{item.message}</p>
+                <button type="button" class="enq-item__open" data-open-enq>
+                  Open Details &rarr;
+                </button>
+              </article>
+            ))}
+          </div>
+
+          <!-- Detail Inspector -->
+          <aside class="enq-detail" aria-live="polite" data-enq-detail>
+            <div class="enq-detail__head">
+              <div>
+                <span class="enq-detail__label">ENQUIRY RECORD</span>
+                <h2 class="enq-detail__name" data-detail-name>{enquiries[0].name}</h2>
+                <p class="enq-detail__date" data-detail-date>{formatDate(enquiries[0].created_at)}</p>
+              </div>
+              <select
+                class="enq-status-select"
+                aria-label="Update enquiry status"
+                data-detail-status
+                data-current-id={enquiries[0].id}
+              >
+                <option value="new" selected={enquiries[0].status === 'new'}>New</option>
+                <option value="contacted" selected={enquiries[0].status === 'contacted'}>Contacted</option>
+                <option value="in_progress" selected={enquiries[0].status === 'in_progress'}>In Progress</option>
+                <option value="completed" selected={enquiries[0].status === 'completed'}>Completed</option>
+              </select>
+            </div>
+
+            <dl class="enq-detail__specs">
+              <div>
+                <dt>Email</dt>
+                <dd><a href={`mailto:${enquiries[0].email}`} data-detail-email>{enquiries[0].email}</a></dd>
+              </div>
+              <div>
+                <dt>Telephone</dt>
+                <dd data-detail-phone>{enquiries[0].phone || 'Not provided'}</dd>
+              </div>
+              <div>
+                <dt>Project Type</dt>
+                <dd data-detail-type>{enquiries[0].project_type || 'Not specified'}</dd>
+              </div>
+              <div>
+                <dt>Location</dt>
+                <dd data-detail-location>{enquiries[0].location || 'Not specified'}</dd>
+              </div>
+              <div>
+                <dt>Budget / Scope</dt>
+                <dd data-detail-budget>{enquiries[0].budget || 'Not specified'}</dd>
+              </div>
+            </dl>
+
+            <div class="enq-detail__message-box">
+              <h3>Project Brief</h3>
+              <p data-detail-message>{enquiries[0].message}</p>
+            </div>
+
+            <div class="enq-detail__actions">
+              <a href={`mailto:${enquiries[0].email}`} class="btn-editorial" data-detail-reply>
+                <span>Reply via Email</span>
+              </a>
+              <button type="button" class="btn-delete" data-detail-delete data-current-id={enquiries[0].id}>
+                Delete Enquiry
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+    </>
+  )}
+</AdminLayout>
+
+<script>
+  const feedbackEl = document.querySelector('[data-enq-feedback]') as HTMLElement | null;
+  const filterBtns = document.querySelectorAll('[data-enq-filter]');
+  const searchInput = document.querySelector('[data-enq-search]') as HTMLInputElement | null;
+  const items = Array.from(document.querySelectorAll('[data-enq-item]')) as HTMLElement[];
+
+  const detailName = document.querySelector('[data-detail-name]') as HTMLElement | null;
+  const detailDate = document.querySelector('[data-detail-date]') as HTMLElement | null;
+  const detailEmail = document.querySelector('[data-detail-email]') as HTMLAnchorElement | null;
+  const detailPhone = document.querySelector('[data-detail-phone]') as HTMLElement | null;
+  const detailType = document.querySelector('[data-detail-type]') as HTMLElement | null;
+  const detailLocation = document.querySelector('[data-detail-location]') as HTMLElement | null;
+  const detailBudget = document.querySelector('[data-detail-budget]') as HTMLElement | null;
+  const detailMessage = document.querySelector('[data-detail-message]') as HTMLElement | null;
+  const detailStatus = document.querySelector('[data-detail-status]') as HTMLSelectElement | null;
+  const detailReply = document.querySelector('[data-detail-reply]') as HTMLAnchorElement | null;
+  const detailDelete = document.querySelector('[data-detail-delete]') as HTMLButtonElement | null;
+
+  let activeFilter = 'all';
+  let activeQuery = '';
+
+  const showFeedback = (msg: string, isError = false) => {
+    if (!feedbackEl) return;
+    feedbackEl.textContent = msg;
+    feedbackEl.classList.toggle('is-error', isError);
+    feedbackEl.removeAttribute('hidden');
+  };
+
+  const applyFilters = () => {
+    items.forEach((card) => {
+      const status = card.dataset.status || '';
+      const search = card.dataset.search || '';
+      const matchStatus = activeFilter === 'all' || status === activeFilter;
+      const matchQuery = !activeQuery || search.includes(activeQuery);
+      if (matchStatus && matchQuery) card.removeAttribute('hidden');
+      else card.setAttribute('hidden', '');
+    });
+  };
+
+  const selectItem = (card: HTMLElement) => {
+    const payload = JSON.parse(card.dataset.payload || '{}');
+    items.forEach((el) => el.classList.toggle('is-selected', el === card));
+
+    if (detailName) detailName.textContent = payload.name || '';
+    if (detailDate) detailDate.textContent = payload.formattedDate || '';
+    if (detailEmail) {
+      detailEmail.textContent = payload.email || '';
+      detailEmail.href = `mailto:${payload.email || ''}`;
+    }
+    if (detailReply) detailReply.href = `mailto:${payload.email || ''}`;
+    if (detailPhone) detailPhone.textContent = payload.phone || 'Not provided';
+    if (detailType) detailType.textContent = payload.project_type || 'Not specified';
+    if (detailLocation) detailLocation.textContent = payload.location || 'Not specified';
+    if (detailBudget) detailBudget.textContent = payload.budget || 'Not specified';
+    if (detailMessage) detailMessage.textContent = payload.message || '';
+    if (detailStatus) {
+      detailStatus.value = payload.status || 'new';
+      detailStatus.dataset.currentId = payload.id;
+    }
+    if (detailDelete) {
+      detailDelete.dataset.currentId = payload.id;
+    }
+  };
+
+  items.forEach((card) => {
+    card.querySelector('[data-open-enq]')?.addEventListener('click', () => selectItem(card));
+  });
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeFilter = btn.getAttribute('data-enq-filter') || 'all';
+      filterBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+      applyFilters();
+    });
+  });
+
+  searchInput?.addEventListener('input', () => {
+    activeQuery = searchInput.value.trim().toLowerCase();
+    applyFilters();
+  });
+
+  detailStatus?.addEventListener('change', async () => {
+    const id = detailStatus.dataset.currentId;
+    const status = detailStatus.value;
+    if (!id) return;
+
+    const res = await fetch(`/api/admin/enquiries/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showFeedback(data.error || 'Failed to update enquiry status.', true);
+      return;
+    }
+
+    const card = items.find((el) => el.dataset.id === id);
+    if (card) {
+      card.dataset.status = status;
+      const payload = JSON.parse(card.dataset.payload || '{}');
+      payload.status = status;
+      card.dataset.payload = JSON.stringify(payload);
+      const pill = card.querySelector('[data-item-pill]');
+      if (pill) {
+        pill.className = `enq-pill enq-pill--${status}`;
+        pill.textContent = status.replace('_', ' ');
+      }
+    }
+    applyFilters();
+    showFeedback(`Enquiry marked as "${status.replace('_', ' ')}".`);
+  });
+
+  detailDelete?.addEventListener('click', async () => {
+    const id = detailDelete.dataset.currentId;
+    if (!id) return;
+    if (!window.confirm('Permanently delete this enquiry record?')) return;
+
+    const res = await fetch(`/api/admin/enquiries/${id}`, { method: 'DELETE' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showFeedback(data.error || 'Unable to delete enquiry.', true);
+      return;
+    }
+
+    const idx = items.findIndex((el) => el.dataset.id === id);
+    if (idx !== -1) {
+      items[idx].remove();
+      items.splice(idx, 1);
+    }
+
+    showFeedback('Enquiry deleted.');
+    if (items.length > 0) {
+      selectItem(items[0]);
+    } else {
+      window.location.reload();
+    }
+  });
+</script>
+
+<style>
+  .enq-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--rule-hairline-strong);
+    margin-bottom: 1.5rem;
+  }
+
+  .enq-header__title {
+    margin-top: 0.5rem;
+    font-size: clamp(1.85rem, 3vw, 2.6rem);
+  }
+
+  .enq-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--ink-secondary);
+  }
+
+  .enq-feedback {
+    padding: 0.85rem 1.15rem;
+    background-color: #eaf4ec;
+    border-left: 3px solid #215732;
+    color: #163d23;
+    font-size: var(--text-small);
+    margin-bottom: 1.25rem;
+  }
+
+  .enq-feedback.is-error,
+  .enq-error {
+    padding: 0.85rem 1.15rem;
+    background-color: #f9eae8;
+    border-left: 3px solid #9e2a2b;
+    color: #5b1415;
+    margin-bottom: 1.25rem;
+  }
+
+  .enq-setup-card {
+    background-color: #fff;
+    border: 1px solid var(--accent-rust);
+    padding: 2rem;
+    display: grid;
+    gap: 0.85rem;
+  }
+
+  .enq-setup-card h2 {
+    font-family: var(--font-serif);
+    font-size: 1.65rem;
+    margin: 0;
+  }
+
+  .enq-setup-card code {
+    font-family: var(--font-mono);
+    background-color: var(--surface-plaster);
+    padding: 0.15rem 0.4rem;
+    font-size: 0.85em;
+  }
+
+  .enq-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .enq-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .tab-btn {
+    background: #fff;
+    border: 1px solid var(--rule-hairline-strong);
+    padding: 0.45rem 0.85rem;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .tab-btn.is-active {
+    background-color: var(--surface-charcoal);
+    border-color: var(--surface-charcoal);
+    color: var(--ink-ivory);
+  }
+
+  .enq-search {
+    min-width: 240px;
+    padding: 0.55rem 0.85rem;
+    background-color: #fff;
+    border: 1px solid var(--rule-hairline-strong);
+    font-size: var(--text-small);
+  }
+
+  .enq-empty {
+    background-color: #fff;
+    border: 1px solid var(--rule-hairline-strong);
+    padding: 2.5rem;
+    color: var(--ink-secondary);
+  }
+
+  .enq-workspace {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .enq-list {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .enq-item {
+    background-color: #fff;
+    border: 1px solid var(--rule-hairline-strong);
+    padding: 1.15rem;
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .enq-item[hidden] {
+    display: none;
+  }
+
+  .enq-item.is-selected {
+    border-color: var(--accent-rust);
+    background-color: #fbf9f6;
+  }
+
+  .enq-item__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--ink-muted);
+  }
+
+  .enq-pill {
+    padding: 0.15rem 0.5rem;
+    text-transform: uppercase;
+    border: 1px solid currentColor;
+  }
+
+  .enq-pill--new {
+    color: var(--accent-rust);
+    background-color: var(--accent-rust-soft);
+  }
+
+  .enq-pill--contacted {
+    color: #2b4c7e;
+    background-color: #edf2fa;
+  }
+
+  .enq-pill--in_progress {
+    color: #7c4d12;
+    background-color: #fdf3e6;
+  }
+
+  .enq-pill--completed {
+    color: #215732;
+    background-color: #eaf4ec;
+  }
+
+  .enq-item__name {
+    font-family: var(--font-serif);
+    font-size: 1.35rem;
+    font-weight: 500;
+    margin: 0;
+  }
+
+  .enq-item__meta {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+  }
+
+  .enq-item__preview {
+    font-size: var(--text-small);
+    color: var(--ink-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .enq-item__open {
+    justify-self: start;
+    background: none;
+    border: none;
+    padding: 0.2rem 0 0;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent-rust);
+  }
+
+  /* Detail Inspector */
+  .enq-detail {
+    background-color: #fff;
+    border: 1px solid var(--rule-hairline-strong);
+    padding: clamp(1.25rem, 3vw, 2rem);
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .enq-detail__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .enq-detail__label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    color: var(--accent-rust);
+  }
+
+  .enq-detail__name {
+    font-family: var(--font-serif);
+    font-size: 2rem;
+    font-weight: 400;
+    margin: 0.25rem 0;
+  }
+
+  .enq-detail__date {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+  }
+
+  .enq-status-select {
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--rule-hairline-strong);
+    background-color: var(--surface-parchment);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+  }
+
+  .enq-detail__specs {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+  }
+
+  .enq-detail__specs > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .enq-detail__specs dt {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .enq-detail__specs dd {
+    margin: 0;
+    font-size: var(--text-small);
+    text-align: right;
+  }
+
+  .enq-detail__specs a {
+    color: var(--accent-rust);
+    text-decoration: underline;
+  }
+
+  .enq-detail__message-box {
+    background-color: var(--surface-parchment);
+    border-left: 3px solid var(--accent-rust);
+    padding: 1.25rem;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .enq-detail__message-box h3 {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin: 0;
+  }
+
+  .enq-detail__message-box p {
+    white-space: pre-wrap;
+    line-height: 1.65;
+  }
+
+  .enq-detail__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .btn-delete {
+    background: transparent;
+    border: 1px solid #9e2a2b;
+    color: #9e2a2b;
+    padding: 0.75rem 1.25rem;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .btn-delete:hover {
+    background-color: #9e2a2b;
+    color: #fff;
+  }
+
+  @media (min-width: 960px) {
+    .enq-workspace {
+      grid-template-columns: 0.9fr 1.1fr;
+    }
+
+    .enq-detail {
+      position: sticky;
+      top: 90px;
+    }
+  }
+</style>

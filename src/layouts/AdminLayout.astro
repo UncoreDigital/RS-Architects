@@ -1,0 +1,456 @@
+---
+import '../styles/tokens.css';
+import '../styles/global.css';
+import BrandLogo from '../components/shared/BrandLogo.astro';
+
+interface Props {
+  title?: string;
+  activeNav?: 'dashboard' | 'projects' | 'new' | 'enquiries';
+  userEmail?: string;
+}
+
+const {
+  title = 'Admin Panel | RS Architects',
+  activeNav = 'dashboard',
+  userEmail = '',
+} = Astro.props;
+
+const navItems = [
+  { key: 'dashboard', label: 'Dashboard', href: '/admin' },
+  { key: 'projects', label: 'Projects', href: '/admin/projects' },
+  { key: 'new', label: 'Add New Project', href: '/admin/projects/new' },
+  { key: 'enquiries', label: 'Enquiries', href: '/admin/enquiries' },
+] as const;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title}</title>
+    <link rel="icon" type="image/png" href="/images/rs-logo.png" />
+    <link rel="apple-touch-icon" href="/images/rs-logo.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="admin-body">
+    <!-- Mobile / Tablet Sticky Topbar -->
+    <header class="admin-mobile-bar">
+      <a href="/admin" class="admin-mobile-bar__brand" aria-label="Admin Panel Dashboard">
+        <BrandLogo variant="white" height={34} />
+        <span>Admin Panel</span>
+      </a>
+
+      <button
+        type="button"
+        class="admin-mobile-toggle"
+        aria-label="Open admin navigation"
+        aria-expanded="false"
+        aria-controls="admin-sidebar"
+        data-admin-menu-toggle
+      >
+        <span>Menu</span>
+        <span class="admin-mobile-toggle__bars" aria-hidden="true">
+          <span></span>
+          <span></span>
+        </span>
+      </button>
+    </header>
+
+    <div class="admin-shell">
+      <!-- Backdrop Scrim for Mobile/Tablet Drawer -->
+      <div class="admin-backdrop" hidden data-admin-backdrop></div>
+
+      <!-- Left Vertical Sidebar -->
+      <aside id="admin-sidebar" class="admin-sidebar" aria-label="Admin navigation" data-admin-sidebar>
+        <div class="admin-sidebar__top">
+          <div class="admin-sidebar__brand-row">
+            <a href="/admin" class="admin-sidebar__brand">
+              <BrandLogo variant="white" height={48} />
+              <div class="admin-sidebar__brand-text">
+                <span class="admin-sidebar__title">RS Architects</span>
+                <span class="admin-sidebar__label">Admin Panel</span>
+              </div>
+            </a>
+            <button
+              type="button"
+              class="admin-sidebar__close"
+              aria-label="Close navigation menu"
+              data-admin-menu-close
+            >
+              &times;
+            </button>
+          </div>
+
+          <nav class="admin-sidebar__nav">
+            {navItems.map((item) => {
+              const isActive = activeNav === item.key;
+              return (
+                <a
+                  href={item.href}
+                  class:list={['admin-nav-link', { 'is-active': isActive }]}
+                  aria-current={isActive ? 'page' : undefined}
+                  data-admin-nav-link
+                >
+                  <span class="admin-nav-link__dot" aria-hidden="true"></span>
+                  <span>{item.label}</span>
+                </a>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div class="admin-sidebar__bottom">
+          {userEmail && (
+            <p class="admin-sidebar__user" title={userEmail}>{userEmail}</p>
+          )}
+          <a href="/" target="_blank" rel="noopener noreferrer" class="admin-sidebar__site-link">
+            View Public Site &nearr;
+          </a>
+          <button type="button" class="admin-logout-btn" data-admin-logout>
+            Logout
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Admin Content Area -->
+      <main class="admin-main">
+        <div class="admin-content-container">
+          <slot />
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const sidebar = document.querySelector('[data-admin-sidebar]');
+      const backdrop = document.querySelector('[data-admin-backdrop]');
+      const toggleBtn = document.querySelector('[data-admin-menu-toggle]');
+      const closeBtn = document.querySelector('[data-admin-menu-close]');
+      const navLinks = document.querySelectorAll('[data-admin-nav-link]');
+      const logoutBtn = document.querySelector('[data-admin-logout]');
+
+      const setSidebarOpen = (open: boolean) => {
+        if (!sidebar || !backdrop || !toggleBtn) return;
+        sidebar.classList.toggle('is-open', open);
+        if (open) {
+          backdrop.removeAttribute('hidden');
+          toggleBtn.setAttribute('aria-expanded', 'true');
+          document.body.style.overflow = 'hidden';
+        } else {
+          backdrop.setAttribute('hidden', '');
+          toggleBtn.setAttribute('aria-expanded', 'false');
+          document.body.style.overflow = '';
+        }
+      };
+
+      toggleBtn?.addEventListener('click', () => {
+        const isOpen = sidebar?.classList.contains('is-open');
+        setSidebarOpen(!isOpen);
+      });
+
+      closeBtn?.addEventListener('click', () => setSidebarOpen(false));
+      backdrop?.addEventListener('click', () => setSidebarOpen(false));
+      navLinks.forEach((link) => {
+        link.addEventListener('click', () => setSidebarOpen(false));
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && sidebar?.classList.contains('is-open')) {
+          setSidebarOpen(false);
+          (toggleBtn as HTMLElement)?.focus();
+        }
+      });
+
+      logoutBtn?.addEventListener('click', async () => {
+        logoutBtn.setAttribute('disabled', 'true');
+        try {
+          await fetch('/api/auth/logout', { method: 'POST' });
+        } finally {
+          window.location.href = '/admin/login';
+        }
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  .admin-body {
+    margin: 0;
+    background-color: var(--surface-parchment);
+    background-image: var(--canvas-bg);
+    background-size: 640px auto;
+    color: var(--ink-primary);
+    min-height: 100vh;
+  }
+
+  .admin-mobile-bar {
+    position: sticky;
+    top: 0;
+    z-index: 70;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1.25rem;
+    background-color: var(--surface-charcoal);
+    color: var(--ink-ivory);
+    border-bottom: 1px solid rgba(200, 90, 23, 0.4);
+  }
+
+  .admin-mobile-bar__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .admin-mobile-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    background: transparent;
+    border: 1px solid var(--accent-rust);
+    color: var(--ink-ivory);
+    padding: 0.45rem 0.8rem;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .admin-mobile-toggle__bars {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 15px;
+  }
+
+  .admin-mobile-toggle__bars span {
+    height: 1.5px;
+    width: 100%;
+    background-color: var(--accent-rust);
+  }
+
+  .admin-shell {
+    display: flex;
+    min-height: 100vh;
+  }
+
+  .admin-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background-color: rgba(20, 19, 18, 0.68);
+  }
+
+  .admin-backdrop[hidden] {
+    display: none;
+  }
+
+  /* Left Sidebar */
+  .admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 90;
+    width: 268px;
+    background-color: var(--surface-charcoal);
+    color: var(--ink-ivory);
+    border-right: 1px solid rgba(243, 239, 234, 0.14);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 1.5rem 1.25rem;
+    transform: translateX(-100%);
+    transition: transform var(--duration-medium) var(--ease-architectural);
+  }
+
+  .admin-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .admin-sidebar__top {
+    display: grid;
+    gap: 2rem;
+  }
+
+  .admin-sidebar__brand-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 1.35rem;
+    border-bottom: 1px solid rgba(243, 239, 234, 0.14);
+  }
+
+  .admin-sidebar__brand {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  .admin-sidebar__brand-text {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .admin-sidebar__title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-ivory);
+  }
+
+  .admin-sidebar__label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+  }
+
+  .admin-sidebar__close {
+    background: none;
+    border: 1px solid var(--rule-hairline-light-strong);
+    color: var(--ink-ivory);
+    width: 30px;
+    height: 30px;
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .admin-sidebar__nav {
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .admin-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.72rem 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-ivory-muted);
+    border-left: 2px solid transparent;
+    transition:
+      background-color var(--duration-fast) var(--ease-architectural),
+      color var(--duration-fast) var(--ease-architectural),
+      border-color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .admin-nav-link__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    flex-shrink: 0;
+  }
+
+  .admin-nav-link:hover {
+    color: var(--ink-ivory);
+    background-color: rgba(243, 239, 234, 0.05);
+  }
+
+  .admin-nav-link.is-active {
+    color: var(--ink-ivory);
+    background-color: var(--surface-patina);
+    border-left-color: var(--accent-rust);
+  }
+
+  .admin-nav-link.is-active .admin-nav-link__dot {
+    background-color: var(--accent-rust);
+    border-color: var(--accent-rust);
+  }
+
+  .admin-sidebar__bottom {
+    display: grid;
+    gap: 0.85rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgba(243, 239, 234, 0.14);
+  }
+
+  .admin-sidebar__user {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--ink-ivory-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .admin-sidebar__site-link {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-ivory-muted);
+  }
+
+  .admin-sidebar__site-link:hover {
+    color: var(--accent-rust);
+  }
+
+  .admin-logout-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid rgba(200, 90, 23, 0.7);
+    color: var(--ink-ivory);
+    padding: 0.6rem 0.9rem;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    transition:
+      background-color var(--duration-fast) var(--ease-architectural),
+      border-color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .admin-logout-btn:hover {
+    background-color: var(--accent-rust);
+    border-color: var(--accent-rust);
+  }
+
+  /* Main Area */
+  .admin-main {
+    flex: 1;
+    min-width: 0;
+    padding: clamp(1.5rem, 3vw, 2.75rem);
+  }
+
+  .admin-content-container {
+    width: 100%;
+    max-width: 1220px;
+    margin-inline: auto;
+  }
+
+  @media (min-width: 960px) {
+    .admin-mobile-bar,
+    .admin-sidebar__close {
+      display: none;
+    }
+
+    .admin-sidebar {
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      transform: none;
+      flex-shrink: 0;
+    }
+  }
+</style>

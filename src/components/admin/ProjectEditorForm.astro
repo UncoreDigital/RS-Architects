@@ -1,0 +1,949 @@
+---
+import { resolveMediaUrl } from '../../lib/supabase';
+import type { ProjectMediaRow, ProjectRow } from '../../types/database';
+
+interface Props {
+  mode: 'create' | 'edit';
+  project?: ProjectRow;
+  media?: ProjectMediaRow[];
+}
+
+const { mode, project, media = [] } = Astro.props;
+
+const coverUrl = project?.cover_image_path ? resolveMediaUrl(project.cover_image_path) : '';
+const serializedMedia = media.map((m) => ({
+  id: m.id,
+  storage_path: m.storage_path,
+  url: resolveMediaUrl(m.storage_path),
+  media_type: m.media_type,
+  alt_text: m.alt_text ?? '',
+  caption: m.caption ?? '',
+  display_order: m.display_order ?? 0,
+}));
+---
+
+<form
+  class="editor-form"
+  data-project-editor
+  data-mode={mode}
+  data-project-id={project?.id ?? ''}
+  data-initial-cover={project?.cover_image_path ?? ''}
+  data-initial-media={JSON.stringify(serializedMedia)}
+  novalidate
+>
+  <div class="editor-status" role="status" aria-live="polite" hidden data-editor-status></div>
+
+  <div class="editor-grid">
+    <!-- Left Column: Core Project Fields -->
+    <div class="editor-main">
+      <section class="editor-card">
+        <h2 class="editor-card__title">Project Information</h2>
+
+        <div class="editor-fields">
+          <div class="field-group">
+            <label for="proj-title">Project Title *</label>
+            <input
+              id="proj-title"
+              name="title"
+              type="text"
+              required
+              value={project?.title ?? ''}
+              placeholder="e.g., Courtyard Monolith Residence"
+              data-title-input
+            />
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label for="proj-slug">URL Slug *</label>
+              <input
+                id="proj-slug"
+                name="slug"
+                type="text"
+                required
+                value={project?.slug ?? ''}
+                placeholder="courtyard-monolith-residence"
+                data-slug-input
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="proj-category">Category *</label>
+              <input
+                id="proj-category"
+                name="category"
+                type="text"
+                list="category-suggestions"
+                required
+                value={project?.category ?? 'Residential'}
+                placeholder="Residential"
+              />
+              <datalist id="category-suggestions">
+                <option value="Residential" />
+                <option value="Luxury Residence" />
+                <option value="Commercial" />
+                <option value="Interior" />
+                <option value="Renovation" />
+                <option value="Conceptual" />
+              </datalist>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label for="proj-location">Location</label>
+              <input
+                id="proj-location"
+                name="location"
+                type="text"
+                value={project?.location ?? ''}
+                placeholder="e.g., Pune, India"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="proj-year">Year</label>
+              <input
+                id="proj-year"
+                name="year"
+                type="number"
+                min="1950"
+                max="2100"
+                value={project?.year ?? ''}
+                placeholder="2025"
+              />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="proj-short">Short Introduction</label>
+            <textarea
+              id="proj-short"
+              name="short_description"
+              rows="3"
+              placeholder="Concise 1–2 sentence editorial introduction shown in cards and hero..."
+            >{project?.short_description ?? ''}</textarea>
+          </div>
+
+          <div class="field-group">
+            <label for="proj-desc">Detailed Description</label>
+            <textarea
+              id="proj-desc"
+              name="description"
+              rows="8"
+              placeholder="Detailed architectural narrative, site context, and material approach (separate paragraphs with blank lines)..."
+            >{project?.description ?? ''}</textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Gallery & Architectural Drawings Manager -->
+      <section class="editor-card">
+        <div class="editor-card__head">
+          <div>
+            <h2 class="editor-card__title">Gallery &amp; Architectural Drawings</h2>
+            <p class="editor-card__sub">
+              Upload photos, renders, or technical drawings (JPG/PNG/WebP/AVIF, max 4 MB each). Reorder items with arrows.
+            </p>
+          </div>
+
+          <label class="upload-btn">
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/avif"
+              multiple
+              hidden
+              data-gallery-input
+            />
+            <span>+ Add Gallery Images</span>
+          </label>
+        </div>
+
+        <div class="gallery-manager" data-gallery-list></div>
+        <p class="gallery-empty" data-gallery-empty hidden>
+          No gallery images added yet. Use "+ Add Gallery Images" above to upload photos, renders, or drawings.
+        </p>
+      </section>
+    </div>
+
+    <!-- Right Column: Publishing & Cover Image -->
+    <aside class="editor-side">
+      <section class="editor-card">
+        <h2 class="editor-card__title">Publishing &amp; Order</h2>
+
+        <div class="editor-fields">
+          <div class="field-group">
+            <label for="proj-status">Project Status</label>
+            <select id="proj-status" name="status" data-status-select>
+              <option value="draft" selected={(project?.status ?? 'draft') === 'draft'}>Draft (Private)</option>
+              <option value="published" selected={project?.status === 'published'}>Published (Public)</option>
+              <option value="archived" selected={project?.status === 'archived'}>Archived (Hidden)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="proj-order">Display Order</label>
+            <input
+              id="proj-order"
+              name="display_order"
+              type="number"
+              value={project?.display_order ?? 0}
+            />
+          </div>
+
+          <label class="checkbox-field">
+            <input
+              type="checkbox"
+              name="is_featured"
+              checked={project?.is_featured ?? false}
+            />
+            <span>Feature on Homepage</span>
+          </label>
+        </div>
+
+        <div class="editor-actions">
+          <button type="button" class="btn-editorial btn-editorial--rust" data-save-btn="published">
+            <span>{mode === 'create' ? 'Publish Project' : 'Save & Publish'}</span>
+          </button>
+          <button type="button" class="btn-editorial" data-save-btn="draft">
+            <span>Save as Draft</span>
+          </button>
+          <button type="submit" class="btn-editorial">
+            <span>Save With Selected Status</span>
+          </button>
+          {mode === 'edit' && (
+            <button type="button" class="btn-delete" data-delete-btn>
+              Delete Project
+            </button>
+          )}
+        </div>
+      </section>
+
+      <!-- Cover Image Card -->
+      <section class="editor-card">
+        <h2 class="editor-card__title">Cover Image</h2>
+        <p class="editor-card__sub">Displayed on archive cards and the top of the project page (max 4 MB).</p>
+
+        <div class="cover-preview" data-cover-preview hidden={!coverUrl}>
+          <img src={coverUrl} alt="Project cover preview" data-cover-img />
+          <button type="button" class="cover-remove-btn" data-cover-remove>Remove Cover</button>
+        </div>
+
+        <label class="upload-btn upload-btn--full">
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/avif"
+            hidden
+            data-cover-input
+          />
+          <span>{coverUrl ? 'Replace Cover Image' : 'Select Cover Image'}</span>
+        </label>
+      </section>
+    </aside>
+  </div>
+</form>
+
+<script>
+  const ALLOWED_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/avif']);
+  const MAX_BYTES = 4 * 1024 * 1024;
+
+  const form = document.querySelector('[data-project-editor]') as HTMLFormElement | null;
+  if (form) {
+    const mode = form.dataset.mode || 'create';
+    let projectId = form.dataset.projectId || '';
+    let existingCoverPath = form.dataset.initialCover || '';
+    let pendingCoverFile: File | null = null;
+    let removeExistingCover = false;
+
+    interface GalleryEntry {
+      localKey: string;
+      id?: string;
+      url: string;
+      file?: File;
+      media_type: 'photo' | 'render' | 'drawing' | 'other';
+      alt_text: string;
+      caption: string;
+      display_order: number;
+      isPersisted: boolean;
+    }
+
+    const initialMediaRaw = JSON.parse(form.dataset.initialMedia || '[]') as Array<{
+      id: string;
+      url: string;
+      media_type: 'photo' | 'render' | 'drawing' | 'other';
+      alt_text: string;
+      caption: string;
+      display_order: number;
+    }>;
+
+    let galleryItems: GalleryEntry[] = initialMediaRaw.map((m, idx) => ({
+      localKey: `persisted-${m.id}`,
+      id: m.id,
+      url: m.url,
+      media_type: m.media_type || 'photo',
+      alt_text: m.alt_text || '',
+      caption: m.caption || '',
+      display_order: m.display_order ?? idx + 1,
+      isPersisted: true,
+    }));
+
+    const removedPersistedMediaIds: string[] = [];
+
+    const statusEl = form.querySelector('[data-editor-status]') as HTMLElement | null;
+    const titleInput = form.querySelector('[data-title-input]') as HTMLInputElement | null;
+    const slugInput = form.querySelector('[data-slug-input]') as HTMLInputElement | null;
+    const statusSelect = form.querySelector('[data-status-select]') as HTMLSelectElement | null;
+    const coverInput = form.querySelector('[data-cover-input]') as HTMLInputElement | null;
+    const coverPreview = form.querySelector('[data-cover-preview]') as HTMLElement | null;
+    const coverImg = form.querySelector('[data-cover-img]') as HTMLImageElement | null;
+    const coverRemoveBtn = form.querySelector('[data-cover-remove]') as HTMLButtonElement | null;
+    const galleryInput = form.querySelector('[data-gallery-input]') as HTMLInputElement | null;
+    const galleryList = form.querySelector('[data-gallery-list]') as HTMLElement | null;
+    const galleryEmpty = form.querySelector('[data-gallery-empty]') as HTMLElement | null;
+
+    let slugTouched = mode === 'edit';
+
+    const slugify = (val: string) =>
+      val
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '');
+
+    titleInput?.addEventListener('input', () => {
+      if (!slugTouched && slugInput) {
+        slugInput.value = slugify(titleInput.value);
+      }
+    });
+
+    slugInput?.addEventListener('input', () => {
+      slugTouched = slugInput.value.trim().length > 0;
+    });
+
+    const showStatus = (message: string, isError = false) => {
+      if (!statusEl) return;
+      statusEl.textContent = message;
+      statusEl.classList.toggle('is-error', isError);
+      statusEl.removeAttribute('hidden');
+      statusEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+
+    const validateImage = (file: File): string | null => {
+      if (!ALLOWED_TYPES.has(file.type)) {
+        return `"${file.name}" is not a supported image format (JPG, PNG, WebP, AVIF).`;
+      }
+      if (file.size > MAX_BYTES) {
+        return `"${file.name}" exceeds the 4 MB size limit.`;
+      }
+      return null;
+    };
+
+    coverInput?.addEventListener('change', () => {
+      const file = coverInput.files?.[0];
+      if (!file) return;
+      const err = validateImage(file);
+      if (err) {
+        showStatus(err, true);
+        coverInput.value = '';
+        return;
+      }
+      pendingCoverFile = file;
+      removeExistingCover = false;
+      if (coverImg && coverPreview) {
+        coverImg.src = URL.createObjectURL(file);
+        coverPreview.removeAttribute('hidden');
+      }
+    });
+
+    coverRemoveBtn?.addEventListener('click', () => {
+      pendingCoverFile = null;
+      existingCoverPath = '';
+      removeExistingCover = true;
+      if (coverInput) coverInput.value = '';
+      if (coverImg) coverImg.src = '';
+      coverPreview?.setAttribute('hidden', '');
+    });
+
+    const reindexGallery = () => {
+      galleryItems.forEach((item, idx) => {
+        item.display_order = idx + 1;
+      });
+    };
+
+    const renderGallery = () => {
+      if (!galleryList || !galleryEmpty) return;
+      galleryList.innerHTML = '';
+
+      if (galleryItems.length === 0) {
+        galleryEmpty.removeAttribute('hidden');
+        return;
+      }
+      galleryEmpty.setAttribute('hidden', '');
+
+      galleryItems.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'gallery-row';
+        card.innerHTML = `
+          <div class="gallery-row__thumb">
+            <img src="${item.url}" alt="" />
+            <span class="gallery-row__order">#${idx + 1}</span>
+          </div>
+          <div class="gallery-row__fields">
+            <div class="gallery-row__top">
+              <select class="gallery-select" aria-label="Media type">
+                <option value="photo" ${item.media_type === 'photo' ? 'selected' : ''}>Photo</option>
+                <option value="render" ${item.media_type === 'render' ? 'selected' : ''}>Render</option>
+                <option value="drawing" ${item.media_type === 'drawing' ? 'selected' : ''}>Drawing</option>
+                <option value="other" ${item.media_type === 'other' ? 'selected' : ''}>Other</option>
+              </select>
+              <span class="gallery-badge">${item.isPersisted ? 'Uploaded' : 'Pending Upload'}</span>
+              <div class="gallery-move-btns">
+                <button type="button" class="mini-btn" data-move-up ${idx === 0 ? 'disabled' : ''} title="Move up">&uarr;</button>
+                <button type="button" class="mini-btn" data-move-down ${idx === galleryItems.length - 1 ? 'disabled' : ''} title="Move down">&darr;</button>
+                <button type="button" class="mini-btn mini-btn--danger" data-remove-item>Remove</button>
+              </div>
+            </div>
+            <input type="text" class="gallery-input" placeholder="Alt text (accessibility description)" value="${item.alt_text.replace(/"/g, '&quot;')}" data-alt-input />
+            <input type="text" class="gallery-input" placeholder="Caption (optional)" value="${item.caption.replace(/"/g, '&quot;')}" data-caption-input />
+          </div>
+        `;
+
+        const typeSel = card.querySelector('.gallery-select') as HTMLSelectElement;
+        const altInput = card.querySelector('[data-alt-input]') as HTMLInputElement;
+        const capInput = card.querySelector('[data-caption-input]') as HTMLInputElement;
+
+        typeSel.addEventListener('change', () => {
+          item.media_type = typeSel.value as GalleryEntry['media_type'];
+        });
+        altInput.addEventListener('input', () => {
+          item.alt_text = altInput.value;
+        });
+        capInput.addEventListener('input', () => {
+          item.caption = capInput.value;
+        });
+
+        card.querySelector('[data-move-up]')?.addEventListener('click', () => {
+          if (idx === 0) return;
+          [galleryItems[idx - 1], galleryItems[idx]] = [galleryItems[idx], galleryItems[idx - 1]];
+          reindexGallery();
+          renderGallery();
+        });
+
+        card.querySelector('[data-move-down]')?.addEventListener('click', () => {
+          if (idx === galleryItems.length - 1) return;
+          [galleryItems[idx], galleryItems[idx + 1]] = [galleryItems[idx + 1], galleryItems[idx]];
+          reindexGallery();
+          renderGallery();
+        });
+
+        card.querySelector('[data-remove-item]')?.addEventListener('click', () => {
+          if (item.isPersisted && item.id) {
+            removedPersistedMediaIds.push(item.id);
+          }
+          galleryItems = galleryItems.filter((g) => g.localKey !== item.localKey);
+          reindexGallery();
+          renderGallery();
+        });
+
+        galleryList.appendChild(card);
+      });
+    };
+
+    renderGallery();
+
+    galleryInput?.addEventListener('change', () => {
+      const files = Array.from(galleryInput.files ?? []);
+      if (files.length === 0) return;
+
+      for (const file of files) {
+        const err = validateImage(file);
+        if (err) {
+          showStatus(err, true);
+          continue;
+        }
+        galleryItems.push({
+          localKey: `queued-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          url: URL.createObjectURL(file),
+          file,
+          media_type: 'photo',
+          alt_text: '',
+          caption: '',
+          display_order: galleryItems.length + 1,
+          isPersisted: false,
+        });
+      }
+
+      galleryInput.value = '';
+      renderGallery();
+    });
+
+    const saveProject = async (overrideStatus?: string) => {
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        showStatus('Please fill in the required project fields (Title, Slug, Category).', true);
+        return;
+      }
+
+      if (overrideStatus && statusSelect) {
+        statusSelect.value = overrideStatus;
+      }
+
+      const fd = new FormData(form);
+      const payload = {
+        title: String(fd.get('title') ?? '').trim(),
+        slug: String(fd.get('slug') ?? '').trim(),
+        category: String(fd.get('category') ?? '').trim(),
+        location: String(fd.get('location') ?? '').trim(),
+        year: String(fd.get('year') ?? '').trim(),
+        status: overrideStatus || String(fd.get('status') ?? 'draft'),
+        display_order: Number(fd.get('display_order') ?? 0),
+        is_featured: Boolean(fd.get('is_featured')),
+        short_description: String(fd.get('short_description') ?? '').trim(),
+        description: String(fd.get('description') ?? '').trim(),
+        ...(removeExistingCover ? { cover_image_path: null } : {}),
+      };
+
+      const buttons = form.querySelectorAll('button');
+      buttons.forEach((b) => b.setAttribute('disabled', 'true'));
+      showStatus('Saving project details...');
+
+      try {
+        // 1. Create or update project record
+        const projRes = await fetch(
+          mode === 'create' && !projectId ? '/api/admin/projects' : `/api/admin/projects/${projectId}`,
+          {
+            method: mode === 'create' && !projectId ? 'POST' : 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          }
+        );
+        const projData = await projRes.json();
+        if (!projRes.ok) {
+          throw new Error(projData.error || 'Unable to save project.');
+        }
+
+        projectId = projData.project.id;
+
+        // 2. Upload pending cover image if selected
+        if (pendingCoverFile) {
+          showStatus('Uploading cover image to Supabase Storage...');
+          const coverFd = new FormData();
+          coverFd.append('projectId', projectId);
+          coverFd.append('role', 'cover');
+          coverFd.append('file', pendingCoverFile);
+
+          const coverRes = await fetch('/api/admin/media', { method: 'POST', body: coverFd });
+          const coverData = await coverRes.json();
+          if (!coverRes.ok) {
+            throw new Error(coverData.error || 'Cover image upload failed.');
+          }
+          pendingCoverFile = null;
+        }
+
+        // 3. Delete any removed persisted gallery items
+        while (removedPersistedMediaIds.length > 0) {
+          const mediaId = removedPersistedMediaIds.shift();
+          if (!mediaId) continue;
+          await fetch(`/api/admin/media/${mediaId}`, { method: 'DELETE' });
+        }
+
+        // 4. Upload newly queued gallery items
+        const pendingGallery = galleryItems.filter((item) => !item.isPersisted && item.file);
+        if (pendingGallery.length > 0) {
+          showStatus(`Uploading ${pendingGallery.length} gallery media item(s)...`);
+        }
+        for (const item of pendingGallery) {
+          if (!item.file) continue;
+          const mFd = new FormData();
+          mFd.append('projectId', projectId);
+          mFd.append('role', 'gallery');
+          mFd.append('file', item.file);
+          mFd.append('mediaType', item.media_type);
+          mFd.append('altText', item.alt_text);
+          mFd.append('caption', item.caption);
+          mFd.append('displayOrder', String(item.display_order));
+
+          const mRes = await fetch('/api/admin/media', { method: 'POST', body: mFd });
+          const mData = await mRes.json();
+          if (!mRes.ok) {
+            throw new Error(mData.error || `Failed uploading ${item.file.name}`);
+          }
+          item.id = mData.media.id;
+          item.url = mData.publicUrl;
+          item.isPersisted = true;
+          delete item.file;
+        }
+
+        // 5. Persist updated order/captions/types for existing gallery items
+        const persistedItems = galleryItems.filter((i) => i.isPersisted && i.id);
+        if (persistedItems.length > 0) {
+          const patchRes = await fetch('/api/admin/media', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              items: persistedItems.map((i) => ({
+                id: i.id,
+                media_type: i.media_type,
+                alt_text: i.alt_text,
+                caption: i.caption,
+                display_order: i.display_order,
+              })),
+            }),
+          });
+          if (!patchRes.ok) {
+            const pErr = await patchRes.json();
+            throw new Error(pErr.error || 'Failed to update gallery order.');
+          }
+        }
+
+        showStatus('Saved successfully! Redirecting to editor...');
+        window.location.href = `/admin/projects/${projectId}/edit?saved=1`;
+      } catch (err) {
+        showStatus(err instanceof Error ? err.message : 'Save failed.', true);
+        buttons.forEach((b) => b.removeAttribute('disabled'));
+      }
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      saveProject();
+    });
+
+    form.querySelectorAll('[data-save-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetStatus = btn.getAttribute('data-save-btn') || undefined;
+        saveProject(targetStatus);
+      });
+    });
+
+    form.querySelector('[data-delete-btn]')?.addEventListener('click', async () => {
+      if (!projectId) return;
+      if (!window.confirm('Permanently delete this project and all uploaded media?')) return;
+      const res = await fetch(`/api/admin/projects/${projectId}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const data = await res.json();
+        showStatus(data.error || 'Failed to delete project.', true);
+        return;
+      }
+      window.location.href = '/admin/projects';
+    });
+
+    // Show saved banner if redirected after save
+    if (new URLSearchParams(window.location.search).get('saved') === '1') {
+      showStatus('Project and media changes saved.');
+    }
+  }
+</script>
+
+<style>
+  .editor-form {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .editor-status {
+    padding: 0.9rem 1.2rem;
+    background-color: #eaf4ec;
+    border-left: 3px solid #215732;
+    color: #163d23;
+    font-size: var(--text-small);
+  }
+
+  .editor-status.is-error {
+    background-color: #f9eae8;
+    border-left-color: #9e2a2b;
+    color: #5b1415;
+  }
+
+  .editor-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+    align-items: start;
+  }
+
+  .editor-main,
+  .editor-side {
+    display: grid;
+    gap: 1.75rem;
+  }
+
+  .editor-card {
+    background-color: #fff;
+    border: 1px solid var(--rule-hairline-strong);
+    padding: clamp(1.25rem, 3vw, 2rem);
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .editor-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .editor-card__title {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 1.65rem;
+    margin: 0;
+  }
+
+  .editor-card__sub {
+    font-size: var(--text-small);
+    color: var(--ink-muted);
+    margin-top: 0.25rem;
+  }
+
+  .editor-fields {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .field-group {
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .field-group label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+  }
+
+  .field-group input,
+  .field-group select,
+  .field-group textarea {
+    width: 100%;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--rule-hairline-strong);
+    background-color: var(--surface-parchment);
+    color: var(--ink-primary);
+  }
+
+  .field-group input:focus,
+  .field-group select:focus,
+  .field-group textarea:focus {
+    outline: none;
+    border-color: var(--accent-rust);
+    background-color: #fff;
+  }
+
+  .checkbox-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    cursor: pointer;
+    font-size: var(--text-small);
+  }
+
+  .checkbox-field input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent-rust);
+  }
+
+  .editor-actions {
+    display: grid;
+    gap: 0.75rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--rule-hairline);
+  }
+
+  .btn-delete {
+    background: transparent;
+    border: 1px solid #9e2a2b;
+    color: #9e2a2b;
+    padding: 0.75rem 1.25rem;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .btn-delete:hover {
+    background-color: #9e2a2b;
+    color: #fff;
+  }
+
+  /* Cover & Upload */
+  .cover-preview {
+    display: grid;
+    gap: 0.65rem;
+  }
+
+  .cover-preview img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border: 1px solid var(--rule-hairline);
+  }
+
+  .cover-remove-btn {
+    justify-self: start;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    color: #9e2a2b;
+  }
+
+  .upload-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.65rem 1.1rem;
+    border: 1px dashed var(--accent-rust);
+    background-color: var(--accent-rust-soft);
+    color: var(--accent-terracotta);
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .upload-btn--full {
+    width: 100%;
+  }
+
+  .gallery-manager {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .gallery-empty {
+    font-size: var(--text-small);
+    color: var(--ink-muted);
+    padding: 1.5rem;
+    border: 1px dashed var(--rule-hairline-strong);
+    text-align: center;
+  }
+
+  :global(.gallery-row) {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 1rem;
+    padding: 0.9rem;
+    border: 1px solid var(--rule-hairline-strong);
+    background-color: var(--surface-parchment);
+  }
+
+  :global(.gallery-row__thumb) {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border: 1px solid var(--rule-hairline);
+  }
+
+  :global(.gallery-row__thumb img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  :global(.gallery-row__order) {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    padding: 0.15rem 0.4rem;
+    background-color: rgba(20, 19, 18, 0.82);
+    color: var(--ink-ivory);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+  }
+
+  :global(.gallery-row__fields) {
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  :global(.gallery-row__top) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  :global(.gallery-select) {
+    padding: 0.3rem 0.5rem;
+    border: 1px solid var(--rule-hairline-strong);
+    background-color: #fff;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+  }
+
+  :global(.gallery-badge) {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--ink-muted);
+  }
+
+  :global(.gallery-move-btns) {
+    margin-left: auto;
+    display: flex;
+    gap: 0.35rem;
+  }
+
+  :global(.mini-btn) {
+    background: #fff;
+    border: 1px solid var(--rule-hairline-strong);
+    padding: 0.25rem 0.55rem;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+
+  :global(.mini-btn:disabled) {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  :global(.mini-btn--danger) {
+    color: #9e2a2b;
+    border-color: #d8a5a5;
+  }
+
+  :global(.gallery-input) {
+    width: 100%;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid var(--rule-hairline-strong);
+    background-color: #fff;
+    font-size: var(--text-small);
+  }
+
+  @media (min-width: 640px) {
+    .field-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 960px) {
+    .editor-grid {
+      grid-template-columns: 1.45fr 0.75fr;
+    }
+  }
+
+  @media (max-width: 560px) {
+    :global(.gallery-row) {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

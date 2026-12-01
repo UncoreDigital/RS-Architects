@@ -1,0 +1,67 @@
+/* ==========================================================================
+   RS ARCHITECTS — DESIGN TOKENS
+   Derived from the official RS Architects studio plaque reference.
+   ========================================================================== */
+
+:root {
+  /* Light Surfaces — Architectural Paper & Canvas Texture */
+  --surface-parchment: #f3efea;
+  --surface-plaster: #e7e1d8;
+  --surface-stone: #cfc5bc;
+  --surface-stone-muted: #b8aba2;
+  --canvas-bg: linear-gradient(rgba(243, 239, 234, 0.68), rgba(243, 239, 234, 0.68)), url('/textures/canvas.jpg');
+  --canvas-bg-plaster: linear-gradient(rgba(231, 225, 216, 0.74), rgba(231, 225, 216, 0.74)), url('/textures/canvas.jpg');
+
+  /* Dark Surfaces — Studio Slate & Charcoal Void */
+  --surface-charcoal: #141312;
+  --surface-patina: #1f1d1b;
+  --surface-patina-elevated: #272421;
+
+  /* Ink & Typography */
+  --ink-primary: #141312;
+  --ink-secondary: #3a3632;
+  --ink-muted: #5a544e;
+  --ink-ivory: #f3efea;
+  --ink-ivory-muted: #b8aba2;
+
+  /* Selective Oxidised Accents (< 10% screen coverage) */
+  --accent-rust: #c85a17;
+  --accent-terracotta: #9e410e;
+  --accent-rust-soft: rgba(200, 90, 23, 0.14);
+
+  /* Structural Hairlines & Drafting Rules */
+  --rule-hairline: rgba(20, 19, 18, 0.14);
+  --rule-hairline-strong: rgba(20, 19, 18, 0.28);
+  --rule-hairline-light: rgba(243, 239, 234, 0.15);
+  --rule-hairline-light-strong: rgba(243, 239, 234, 0.3);
+
+  /* Typography Families */
+  --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Fluid Type Scale */
+  --text-hero: clamp(2.75rem, 6.2vw, 6rem);
+  --text-h2: clamp(2.1rem, 4.2vw, 3.75rem);
+  --text-h3: clamp(1.5rem, 2.5vw, 2.25rem);
+  --text-lead: clamp(1.125rem, 1.5vw, 1.375rem);
+  --text-body: 1rem;
+  --text-small: 0.875rem;
+  --text-mono: 0.75rem;
+
+  /* Spacing & Layout */
+  --container-max: 1400px;
+  --gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --section-space: clamp(5rem, 10vw, 9.5rem);
+  --header-height: 76px;
+
+  /* Architectural Geometry */
+  --radius-sharp: 0px;
+  --radius-subtle: 2px;
+
+  /* Motion */
+  --ease-architectural: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 240ms;
+  --duration-medium: 520ms;
+  --duration-slow: 850ms;
+}

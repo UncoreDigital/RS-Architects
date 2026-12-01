@@ -1,0 +1,278 @@
+---
+import '../../../styles/tokens.css';
+import '../../../styles/global.css';
+import BrandLogo from '../../../components/shared/BrandLogo.astro';
+import DatumMark from '../../../components/shared/DatumMark.astro';
+
+const errorParam = Astro.url.searchParams.get('error');
+const nextParam = Astro.url.searchParams.get('next') ?? '/admin';
+const safeNext = nextParam.startsWith('/admin') ? nextParam : '/admin';
+
+const initialError =
+  errorParam === 'unauthorized'
+    ? 'This account is authenticated, but it is not registered in admin_users.'
+    : '';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin Sign In — RS Architects</title>
+    <link rel="icon" type="image/png" href="/images/rs-logo.png" />
+    <link rel="apple-touch-icon" href="/images/rs-logo.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="login-page drafting-grid--dark">
+    <main class="login-shell">
+      <div class="login-top-brand">
+        <BrandLogo variant="white" height={58} />
+      </div>
+      <div class="login-card">
+        <div class="login-card__head">
+          <div class="login-brand">
+            <div>
+              <p class="login-brand__title">RS Architects</p>
+              <p class="login-brand__sub">Admin Panel Authentication</p>
+            </div>
+          </div>
+          <DatumMark size={16} accent />
+        </div>
+
+        <h1 class="login-card__title">Sign in to manage projects &amp; media.</h1>
+        <p class="login-card__desc">
+          Access is restricted to verified studio administrators registered in <code>admin_users</code>.
+        </p>
+
+        <form class="login-form" data-login-form data-next={safeNext} novalidate>
+          <div class="login-field">
+            <label for="login-email">Email Address</label>
+            <input
+              id="login-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              required
+              placeholder="admin@studio.com"
+            />
+          </div>
+
+          <div class="login-field">
+            <label for="login-password">Password</label>
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              placeholder="Enter password"
+            />
+          </div>
+
+          <p
+            class="login-error"
+            role="alert"
+            aria-live="polite"
+            hidden={!initialError}
+            data-login-error
+          >
+            {initialError}
+          </p>
+
+          <button type="submit" class="btn-editorial btn-editorial--rust login-submit" data-login-submit>
+            <span>Sign In to Studio CMS</span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+        </form>
+
+        <div class="login-card__footer">
+          <a href="/" class="link-rule">
+            <span>&larr; Return to Public Website</span>
+          </a>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      const form = document.querySelector('[data-login-form]') as HTMLFormElement | null;
+      const errorEl = document.querySelector('[data-login-error]');
+      const submitBtn = document.querySelector('[data-login-submit]');
+
+      form?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!errorEl || !submitBtn) return;
+
+        if (!form.checkValidity()) {
+          form.reportValidity();
+          return;
+        }
+
+        const formData = new FormData(form);
+        const email = String(formData.get('email') ?? '').trim();
+        const password = String(formData.get('password') ?? '');
+        const next = form.dataset.next || '/admin';
+
+        errorEl.setAttribute('hidden', '');
+        submitBtn.setAttribute('disabled', 'true');
+
+        try {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password, next }),
+          });
+          const payload = await res.json();
+
+          if (!res.ok) {
+            errorEl.textContent = payload.error || 'Authentication failed.';
+            errorEl.removeAttribute('hidden');
+            submitBtn.removeAttribute('disabled');
+            return;
+          }
+
+          window.location.href = payload.redirectTo || '/admin';
+        } catch {
+          errorEl.textContent = 'Network error while signing in. Please try again.';
+          errorEl.removeAttribute('hidden');
+          submitBtn.removeAttribute('disabled');
+        }
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  .login-page {
+    min-height: 100vh;
+    background-color: var(--surface-charcoal);
+    color: var(--ink-primary);
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+  }
+
+  .login-shell {
+    width: 100%;
+    max-width: 480px;
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .login-top-brand {
+    display: flex;
+    justify-content: center;
+  }
+
+  .login-card {
+    background-color: var(--surface-parchment);
+    background-image: var(--canvas-bg);
+    background-size: 640px auto;
+    border: 1px solid rgba(200, 90, 23, 0.45);
+    padding: clamp(1.75rem, 4vw, 2.75rem);
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .login-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .login-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+
+  .login-brand__title {
+    font-weight: 600;
+    font-size: 0.9rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .login-brand__sub {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .login-card__title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 2rem;
+    line-height: 1.12;
+  }
+
+  .login-card__desc {
+    font-size: var(--text-small);
+    color: var(--ink-secondary);
+  }
+
+  .login-card__desc code {
+    font-family: var(--font-mono);
+    font-size: 0.8em;
+    background-color: var(--surface-plaster);
+    padding: 0.1rem 0.35rem;
+  }
+
+  .login-form {
+    display: grid;
+    gap: 1.4rem;
+  }
+
+  .login-field {
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .login-field label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+  }
+
+  .login-field input {
+    width: 100%;
+    padding: 0.75rem 0.85rem;
+    background-color: #fff;
+    border: 1px solid var(--rule-hairline-strong);
+    color: var(--ink-primary);
+  }
+
+  .login-field input:focus {
+    outline: none;
+    border-color: var(--accent-rust);
+  }
+
+  .login-error {
+    padding: 0.8rem 1rem;
+    background-color: #f9eae8;
+    border-left: 3px solid #9e2a2b;
+    color: #5b1415;
+    font-size: var(--text-small);
+  }
+
+  .login-submit {
+    width: 100%;
+  }
+
+  .login-card__footer {
+    padding-top: 1rem;
+    border-top: 1px solid var(--rule-hairline);
+  }
+</style>

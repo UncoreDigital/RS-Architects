@@ -1,0 +1,115 @@
+---
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import ProjectEditorForm from '../../../../components/admin/ProjectEditorForm.astro';
+import type { ProjectMediaRow, ProjectRow } from '../../../../types/database';
+
+const adminUser = Astro.locals.adminUser;
+const supabase = Astro.locals.supabase;
+
+if (!adminUser || !supabase) {
+  return Astro.redirect('/admin/login');
+}
+
+const { id } = Astro.params;
+const { data: project, error } = id
+  ? await supabase.from('projects').select('*').eq('id', id).maybeSingle()
+  : { data: null, error: null };
+
+if (!project) {
+  Astro.response.status = 404;
+}
+
+const { data: media } = project
+  ? await supabase
+      .from('project_media')
+      .select('*')
+      .eq('project_id', project.id)
+      .order('display_order', { ascending: true })
+      .order('created_at', { ascending: true })
+  : { data: [] };
+---
+
+<AdminLayout
+  title={project ? `Edit: ${project.title} — RS Architects Admin` : 'Project Not Found — Admin'}
+  activeNav="projects"
+  userEmail={adminUser.email ?? ''}
+>
+  <header class="page-head">
+    <div>
+      <a href="/admin/projects" class="back-link">&larr; Back to Projects</a>
+      <h1 class="section-heading page-head__title">
+        {project ? `Edit: ${project.title}` : 'Project Not Found'}
+      </h1>
+    </div>
+
+    {project && project.status === 'published' && (
+      <a href={`/projects/${project.slug}`} target="_blank" rel="noopener noreferrer" class="btn-editorial">
+        <span>View Public Page &nearr;</span>
+      </a>
+    )}
+  </header>
+
+  {error && (
+    <div class="edit-error" role="alert">Error loading project: {error.message}</div>
+  )}
+
+  {project ? (
+    <ProjectEditorForm
+      mode="edit"
+      project={project as ProjectRow}
+      media={(media ?? []) as ProjectMediaRow[]}
+    />
+  ) : (
+    <div class="edit-missing">
+      <p>The requested project record does not exist.</p>
+      <a href="/admin/projects" class="btn-editorial">Return to Projects</a>
+    </div>
+  )}
+</AdminLayout>
+
+<style>
+  .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--rule-hairline-strong);
+  }
+
+  .back-link {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .back-link:hover {
+    color: var(--accent-rust);
+  }
+
+  .page-head__title {
+    margin-top: 0.6rem;
+    font-size: clamp(1.85rem, 3vw, 2.5rem);
+  }
+
+  .edit-error {
+    padding: 0.9rem 1.2rem;
+    background-color: #f9eae8;
+    border-left: 3px solid #9e2a2b;
+    color: #5b1415;
+    margin-bottom: 1.5rem;
+  }
+
+  .edit-missing {
+    background-color: #fff;
+    border: 1px solid var(--rule-hairline-strong);
+    padding: 2rem;
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+  }
+</style>

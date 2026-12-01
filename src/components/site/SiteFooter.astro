@@ -1,0 +1,185 @@
+---
+import BrandLogo from '../shared/BrandLogo.astro';
+import { STUDIO_INFO } from '../../data/studioInfo';
+
+const currentYear = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="site-footer__top">
+      <a href="/" class="site-footer__brand" aria-label="RS Architects Home">
+        <BrandLogo variant="white" height={60} />
+        <div>
+          <p class="site-footer__title">{STUDIO_INFO.name}</p>
+          <p class="site-footer__tagline">
+            Calm, purposeful architecture led by {STUDIO_INFO.founder}.
+          </p>
+        </div>
+      </a>
+
+      <a href="/contact" class="btn-editorial btn-editorial--rust">
+        <span>Get in Touch</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+    </div>
+
+    <div class="site-footer__grid">
+      <div class="footer-col">
+        <h2 class="footer-col__heading">Explore</h2>
+        <ul class="footer-col__list">
+          <li><a href="/">Home</a></li>
+          <li><a href="/projects">Projects</a></li>
+          <li><a href="/studio">Studio</a></li>
+          <li><a href="/contact">Get in Touch</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h2 class="footer-col__heading">Demo Location</h2>
+        <div class="footer-col__location">
+          <p class="footer-col__note">Temporary map destination for preview:</p>
+          <p>{STUDIO_INFO.location.shortAddress}</p>
+          <a
+            href={STUDIO_INFO.location.mapUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="footer-map-link"
+          >
+            Open Map Location &nearr;
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h2 class="footer-col__heading">Studio Hours</h2>
+        <p class="footer-col__hours">{STUDIO_INFO.contact.hours}</p>
+        <p class="footer-col__hours">{STUDIO_INFO.contact.emailNote}</p>
+      </div>
+    </div>
+
+    <div class="site-footer__bottom">
+      <p>&copy; {currentYear} {STUDIO_INFO.name}. All rights reserved.</p>
+      <p class="site-footer__note">Concept works shown for demonstration purposes.</p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background-color: var(--surface-charcoal);
+    color: var(--ink-ivory);
+    border-top: 2px solid var(--accent-rust);
+    padding-block: clamp(3.5rem, 6vw, 5.5rem) 2.25rem;
+  }
+
+  .site-footer__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-bottom: 2.25rem;
+    border-bottom: 1px solid var(--rule-hairline-light);
+  }
+
+  .site-footer__brand {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    max-width: 34rem;
+  }
+
+  .site-footer__title {
+    font-family: var(--font-serif);
+    font-size: 1.75rem;
+    line-height: 1.1;
+    margin-bottom: 0.3rem;
+  }
+
+  .site-footer__tagline {
+    font-size: var(--text-small);
+    color: var(--ink-ivory-muted);
+  }
+
+  .site-footer__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 2.5rem;
+    padding-block: 2.75rem;
+    border-bottom: 1px solid var(--rule-hairline-light);
+  }
+
+  .footer-col__heading {
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+    margin: 0 0 1.1rem;
+  }
+
+  .footer-col__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.65rem;
+    font-size: var(--text-small);
+  }
+
+  .footer-col__list a {
+    color: var(--ink-ivory);
+    transition: color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .footer-col__list a:hover {
+    color: var(--accent-rust);
+  }
+
+  .footer-col__location,
+  .footer-col__hours {
+    display: grid;
+    gap: 0.45rem;
+    font-size: var(--text-small);
+    color: var(--ink-ivory-muted);
+  }
+
+  .footer-col__note {
+    font-size: 0.8125rem;
+    color: var(--ink-ivory);
+  }
+
+  .footer-map-link {
+    justify-self: start;
+    margin-top: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+    border-bottom: 1px solid var(--accent-rust);
+    padding-bottom: 0.15rem;
+  }
+
+  .footer-map-link:hover {
+    color: #ef8a4b;
+    border-bottom-color: #ef8a4b;
+  }
+
+  .site-footer__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 1.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--ink-ivory-muted);
+  }
+
+  .site-footer__note {
+    opacity: 0.78;
+  }
+</style>

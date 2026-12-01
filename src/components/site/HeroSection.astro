@@ -1,0 +1,286 @@
+---
+import DatumMark from '../shared/DatumMark.astro';
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <!-- Static Architectural Poster Backdrop -->
+  <div class="hero__backdrop" aria-hidden="true">
+    <img
+      src="/images/demo/hero-poster.jpg"
+      alt=""
+      class="hero__poster-img"
+      loading="eager"
+      decoding="sync"
+    />
+    <div class="hero__shadow-plane"></div>
+  </div>
+
+  <!-- Local Demonstration Architectural Hero Video -->
+  <video
+    class="hero__video"
+    autoplay
+    muted
+    loop
+    playsinline
+    preload="metadata"
+    poster="/images/demo/hero-poster.jpg"
+    aria-hidden="true"
+    data-hero-video
+  >
+    <source src="/videos/demo/hero-architecture.mp4" type="video/mp4" />
+  </video>
+
+  <div class="hero__scrim" aria-hidden="true"></div>
+
+  <div class="container hero__content">
+    <div class="hero__top-bar">
+      <div class="hero__datum">
+        <DatumMark size={14} accent />
+        <span>RS Architects</span>
+      </div>
+    </div>
+
+    <div class="hero__grid">
+      <div class="hero__headline-col">
+        <p class="eyebrow eyebrow--light hero__eyebrow">
+          <span>Architecture · Light · Craft</span>
+        </p>
+        <h1 id="hero-title" class="hero__title">
+          Spaces shaped by <em>honest materials</em>, natural light, and quiet balance.
+        </h1>
+      </div>
+
+      <div class="hero__aside-col">
+        <p class="hero__lead">
+          Led by <strong>Roshan Shah</strong>, RS Architects designs calm, thoughtful spaces built with stone,
+          plaster, concrete, and wood.
+        </p>
+        <div class="hero__actions">
+          <a href="/projects" class="btn-editorial btn-editorial--light">
+            <span>View Projects</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+          <a href="/contact" class="btn-editorial btn-editorial--rust">
+            <span>Get in Touch</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero__bottom-bar">
+      <a href="#founder" class="hero__scroll" aria-label="Scroll to Founder Introduction">
+        <span class="hero__scroll-line" aria-hidden="true"></span>
+        <span>Scroll to Explore</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<script>
+  const heroVideo = document.querySelector('[data-hero-video]') as HTMLVideoElement | null;
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (heroVideo) {
+    if (prefersReduced) {
+      heroVideo.removeAttribute('autoplay');
+      heroVideo.pause();
+      heroVideo.style.display = 'none';
+    } else {
+      const hideVideo = () => {
+        heroVideo.style.display = 'none';
+      };
+      heroVideo.querySelector('source')?.addEventListener('error', hideVideo);
+      heroVideo.addEventListener('error', hideVideo);
+
+      if (heroVideo.readyState >= 2) {
+        heroVideo.classList.add('is-ready');
+      } else {
+        heroVideo.addEventListener('loadeddata', () => {
+          heroVideo.classList.add('is-ready');
+        });
+      }
+    }
+  }
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--surface-charcoal);
+    color: var(--ink-ivory);
+    padding-top: calc(var(--header-height) + 2rem);
+    padding-bottom: clamp(2rem, 4vw, 3.25rem);
+    overflow: hidden;
+  }
+
+  .hero__backdrop,
+  .hero__video,
+  .hero__scrim,
+  .hero__poster-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hero__poster-img {
+    object-fit: cover;
+    opacity: 0.6;
+  }
+
+  .hero__shadow-plane {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, rgba(20, 19, 18, 0.55) 0%, transparent 45%, rgba(20, 19, 18, 0.7) 100%);
+  }
+
+  .hero__video {
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity var(--duration-slow) var(--ease-architectural);
+  }
+
+  .hero__video.is-ready {
+    opacity: 0.72;
+  }
+
+  .hero__scrim {
+    background: linear-gradient(
+      to top,
+      rgba(20, 19, 18, 0.92) 0%,
+      rgba(20, 19, 18, 0.45) 52%,
+      rgba(20, 19, 18, 0.68) 100%
+    );
+    pointer-events: none;
+  }
+
+  .hero__content {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 3rem;
+  }
+
+  .hero__top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 0.5rem;
+  }
+
+  .hero__datum {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-ivory-muted);
+  }
+
+  .hero__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+    align-items: end;
+    margin-block: auto;
+    padding-block: 2rem;
+  }
+
+  .hero__eyebrow {
+    margin-bottom: 1.5rem;
+  }
+
+  .hero__title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: var(--text-hero);
+    line-height: 0.98;
+    letter-spacing: -0.025em;
+    max-width: 15ch;
+  }
+
+  .hero__title em {
+    font-style: italic;
+    color: #ef9963;
+  }
+
+  .hero__aside-col {
+    max-width: 28rem;
+    display: grid;
+    gap: 1.75rem;
+  }
+
+  .hero__lead {
+    font-size: var(--text-lead);
+    line-height: 1.55;
+    color: var(--ink-ivory-muted);
+  }
+
+  .hero__lead strong {
+    color: var(--ink-ivory);
+    font-weight: 500;
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .hero__bottom-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(200, 90, 23, 0.35);
+  }
+
+  .hero__scroll {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.9rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-ivory-muted);
+    transition: color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .hero__scroll:hover {
+    color: var(--accent-rust);
+  }
+
+  .hero__scroll-line {
+    display: inline-block;
+    width: 34px;
+    height: 1.5px;
+    background-color: var(--accent-rust);
+  }
+
+  @media (min-width: 960px) {
+    .hero__grid {
+      grid-template-columns: 1.45fr 0.85fr;
+      gap: 4rem;
+    }
+
+    .hero__aside-col {
+      justify-self: end;
+      padding-bottom: 0.4rem;
+    }
+  }
+</style>

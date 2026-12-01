@@ -1,0 +1,58 @@
+---
+interface Props {
+  variant?: 'transparent' | 'white' | 'adaptive';
+  height?: number;
+  class?: string;
+}
+
+const { variant = 'transparent', height = 46, class: className = '' } = Astro.props;
+---
+
+<span class:list={['brand-logo', `brand-logo--${variant}`, className]} style={`--logo-h: ${height}px;`}>
+  {(variant === 'transparent' || variant === 'adaptive') && (
+    <img
+      src="/images/rs-logo.png"
+      alt="RS Architects logo"
+      class="brand-logo__img brand-logo__img--dark"
+      width={Math.round((height * 2) / 3)}
+      height={height}
+      decoding="async"
+    />
+  )}
+
+  {(variant === 'white' || variant === 'adaptive') && (
+    <img
+      src="/images/rs-logo-white.png"
+      alt="RS Architects logo"
+      class="brand-logo__img brand-logo__img--white"
+      width={Math.round((height * 2) / 3)}
+      height={height}
+      decoding="async"
+    />
+  )}
+</span>
+
+<style>
+  .brand-logo {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .brand-logo__img {
+    height: var(--logo-h);
+    width: auto;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* Adaptive header mode: whiteLogo on dark hero, original logo on light/scrolled header */
+  :global(.site-header--dark-hero:not(.is-scrolled)) .brand-logo--adaptive .brand-logo__img--dark {
+    display: none;
+  }
+
+  :global(.site-header--light) .brand-logo--adaptive .brand-logo__img--white,
+  :global(.site-header.is-scrolled) .brand-logo--adaptive .brand-logo__img--white {
+    display: none;
+  }
+</style>

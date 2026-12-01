@@ -1,0 +1,140 @@
+---
+import DatumMark from '../shared/DatumMark.astro';
+import EnquiryForm from '../shared/EnquiryForm.astro';
+import { STUDIO_INFO } from '../../data/studioInfo';
+---
+
+<section id="contact" class="contact section-pad">
+  <div class="container contact__grid">
+    <!-- Left Overview -->
+    <div class="contact__info" data-reveal>
+      <p class="eyebrow">
+        <span>Get in Touch</span>
+      </p>
+
+      <h2 class="section-heading contact__heading">
+        Let’s talk about <em>your site, space, and ideas.</em>
+      </h2>
+
+      <p class="contact__copy">
+        Whether you are planning a new home, workplace, or renovation, share a short note about your project below.
+      </p>
+
+      <div class="contact__details">
+        <div class="contact__detail-block">
+          <span class="contact__label">Studio Hours</span>
+          <p class="contact__value">{STUDIO_INFO.contact.hours}</p>
+        </div>
+
+        <div class="contact__detail-block">
+          <span class="contact__label">Demo Map Location</span>
+          <p class="contact__value">{STUDIO_INFO.location.shortAddress}</p>
+          <a
+            href={STUDIO_INFO.location.mapUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="contact__map-link"
+          >
+            Open Disneyland Demo Location &nearr;
+          </a>
+        </div>
+      </div>
+
+      <div class="contact__page-link">
+        <a href="/contact" class="link-rule">
+          <DatumMark size={12} accent />
+          <span>Get in Touch</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Right Form -->
+    <div data-reveal>
+      <EnquiryForm formId="home-enquiry-form" surface="plaster" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .contact {
+    background-color: var(--surface-parchment);
+    background-image: var(--canvas-bg);
+    background-size: 640px auto;
+    background-repeat: repeat;
+  }
+
+  .contact__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(3rem, 6vw, 5.5rem);
+    align-items: start;
+  }
+
+  .contact__info {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .contact__heading {
+    max-width: 15ch;
+  }
+
+  .contact__copy {
+    max-width: 44ch;
+    color: var(--ink-secondary);
+  }
+
+  .contact__details {
+    display: grid;
+    gap: 1.15rem;
+    padding-block: 1.5rem;
+    border-top: 1px solid rgba(200, 90, 23, 0.35);
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .contact__detail-block {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .contact__label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+    font-weight: 500;
+  }
+
+  .contact__value {
+    font-size: var(--text-body);
+    color: var(--ink-primary);
+  }
+
+  .contact__map-link {
+    justify-self: start;
+    margin-top: 0.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+    border-bottom: 1px solid var(--accent-rust);
+  }
+
+  .contact__map-link:hover {
+    color: var(--accent-terracotta);
+    border-bottom-color: var(--accent-terracotta);
+  }
+
+  .contact__page-link {
+    justify-self: start;
+  }
+
+  @media (min-width: 960px) {
+    .contact__grid {
+      grid-template-columns: 0.9fr 1.1fr;
+    }
+  }
+</style>

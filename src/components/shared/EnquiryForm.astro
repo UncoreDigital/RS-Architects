@@ -1,0 +1,342 @@
+---
+interface Props {
+  formId?: string;
+  showExtendedFields?: boolean;
+  surface?: 'plaster' | 'parchment';
+}
+
+const {
+  formId = 'commission-enquiry-form',
+  showExtendedFields = false,
+  surface = 'plaster',
+} = Astro.props;
+---
+
+<div class:list={['enquiry-card', `enquiry-card--${surface}`]}>
+  <div class="enquiry-card__header">
+    <span class="enquiry-card__title">Project Enquiry</span>
+  </div>
+
+  <form id={formId} class="enquiry-form" novalidate data-enquiry-form>
+    <!-- Anti-spam honeypot field -->
+    <div class="hp-field" aria-hidden="true">
+      <label for={`${formId}-company`}>Company Website</label>
+      <input
+        id={`${formId}-company`}
+        name="company_website"
+        type="text"
+        tabindex="-1"
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label for={`${formId}-name`}>Your Name *</label>
+        <input
+          id={`${formId}-name`}
+          name="name"
+          type="text"
+          autocomplete="name"
+          required
+          minlength="2"
+          maxlength="120"
+          placeholder="Full name"
+        />
+      </div>
+
+      <div class="field">
+        <label for={`${formId}-email`}>Email Address *</label>
+        <input
+          id={`${formId}-email`}
+          name="email"
+          type="email"
+          autocomplete="email"
+          required
+          maxlength="160"
+          placeholder="you@example.com"
+        />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label for={`${formId}-typology`}>Project Type</label>
+        <select id={`${formId}-typology`} name="project_type">
+          <option value="Residential">Residential Home</option>
+          <option value="Luxury Residence">Custom Residence</option>
+          <option value="Commercial">Commercial / Office</option>
+          <option value="Interior">Interior Design</option>
+          <option value="Renovation">Renovation</option>
+          <option value="Conceptual">Early Study / Consultation</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for={`${formId}-location`}>Project Location</label>
+        <input
+          id={`${formId}-location`}
+          name="location"
+          type="text"
+          maxlength="120"
+          placeholder="City or neighbourhood"
+        />
+      </div>
+    </div>
+
+    {showExtendedFields && (
+      <div class="form-row">
+        <div class="field">
+          <label for={`${formId}-phone`}>Phone Number (Optional)</label>
+          <input
+            id={`${formId}-phone`}
+            name="phone"
+            type="tel"
+            autocomplete="tel"
+            maxlength="40"
+            placeholder="Phone number"
+          />
+        </div>
+
+        <div class="field">
+          <label for={`${formId}-budget`}>Approximate Size or Budget (Optional)</label>
+          <input
+            id={`${formId}-budget`}
+            name="budget"
+            type="text"
+            maxlength="80"
+            placeholder="e.g., 2,500 sq ft"
+          />
+        </div>
+      </div>
+    )}
+
+    <div class="field">
+      <label for={`${formId}-brief`}>Tell Us About Your Project *</label>
+      <textarea
+        id={`${formId}-brief`}
+        name="message"
+        rows={showExtendedFields ? 5 : 4}
+        required
+        minlength="10"
+        maxlength="4000"
+        placeholder="Share a few lines about your site, what you want to build, and when you plan to start..."
+      ></textarea>
+    </div>
+
+    <div class="enquiry-form__actions">
+      <button type="submit" class="btn-editorial btn-editorial--rust" data-enquiry-submit>
+        <span data-submit-label>Send Message</span>
+        <span aria-hidden="true">&rarr;</span>
+      </button>
+      <p class="enquiry-form__note">
+        We read every message and reply directly.
+      </p>
+    </div>
+
+    <p class="enquiry-form__status" role="status" aria-live="polite" hidden data-enquiry-status></p>
+  </form>
+</div>
+
+<script>
+  const forms = document.querySelectorAll('[data-enquiry-form]');
+
+  forms.forEach((formEl) => {
+    const form = formEl as HTMLFormElement;
+    if (form.dataset.bound === 'true') return;
+    form.dataset.bound = 'true';
+
+    const statusEl = form.querySelector('[data-enquiry-status]') as HTMLElement | null;
+    const submitBtn = form.querySelector('[data-enquiry-submit]') as HTMLButtonElement | null;
+    const submitLabel = form.querySelector('[data-submit-label]') as HTMLElement | null;
+
+    let isSubmitting = false;
+
+    const showMessage = (text: string, isError: boolean) => {
+      if (!statusEl) return;
+      statusEl.textContent = text;
+      statusEl.classList.toggle('is-error', isError);
+      statusEl.removeAttribute('hidden');
+    };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (isSubmitting || !statusEl || !submitBtn) return;
+
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        showMessage(
+          'Please fill in your name, a valid email address, and at least 10 characters about your project.',
+          true
+        );
+        return;
+      }
+
+      isSubmitting = true;
+      submitBtn.disabled = true;
+      if (submitLabel) submitLabel.textContent = 'Sending...';
+      statusEl.setAttribute('hidden', '');
+
+      const fd = new FormData(form);
+      const payload = {
+        name: String(fd.get('name') ?? '').trim(),
+        email: String(fd.get('email') ?? '').trim(),
+        phone: String(fd.get('phone') ?? '').trim(),
+        project_type: String(fd.get('project_type') ?? '').trim(),
+        location: String(fd.get('location') ?? '').trim(),
+        budget: String(fd.get('budget') ?? '').trim(),
+        message: String(fd.get('message') ?? '').trim(),
+        company_website: String(fd.get('company_website') ?? ''),
+      };
+
+      try {
+        const res = await fetch('/api/enquiries', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          showMessage(data.error || 'Could not send your message. Please check your details and try again.', true);
+          return;
+        }
+
+        const emailNote = data.emailSent
+          ? ' A confirmation email has been sent to your inbox.'
+          : '';
+        showMessage(`Thank you. We have received your message.${emailNote}`, false);
+        form.reset();
+      } catch {
+        showMessage('Connection error while sending. Your message was kept so you can try again.', true);
+      } finally {
+        isSubmitting = false;
+        submitBtn.disabled = false;
+        if (submitLabel) submitLabel.textContent = 'Send Message';
+      }
+    });
+  });
+</script>
+
+<style>
+  .enquiry-card {
+    border: 1px solid rgba(200, 90, 23, 0.35);
+    padding: clamp(1.75rem, 4vw, 3rem);
+  }
+
+  .enquiry-card--plaster {
+    background-color: var(--surface-plaster);
+  }
+
+  .enquiry-card--parchment {
+    background-color: var(--surface-parchment);
+  }
+
+  .enquiry-card__header {
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.75rem;
+    border-bottom: 1px solid rgba(200, 90, 23, 0.35);
+  }
+
+  .enquiry-card__title {
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+    font-weight: 500;
+  }
+
+  .hp-field {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .enquiry-form {
+    display: grid;
+    gap: 1.65rem;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.65rem;
+  }
+
+  .field {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .field label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+  }
+
+  .field input,
+  .field select,
+  .field textarea {
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid var(--rule-hairline-strong);
+    background-color: transparent;
+    padding: 0.65rem 0;
+    border-radius: 0;
+    color: var(--ink-primary);
+    transition: border-color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .field input::placeholder,
+  .field textarea::placeholder {
+    color: var(--ink-muted);
+    opacity: 0.75;
+  }
+
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus {
+    outline: none;
+    border-bottom-color: var(--accent-rust);
+  }
+
+  .enquiry-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding-top: 0.5rem;
+  }
+
+  .enquiry-form__note {
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    color: var(--ink-muted);
+  }
+
+  .enquiry-form__status {
+    padding: 0.9rem 1rem;
+    border-left: 3px solid #215732;
+    background-color: #eaf4ec;
+    font-size: var(--text-small);
+    color: #163d23;
+  }
+
+  .enquiry-form__status.is-error {
+    border-left-color: #9e2a2b;
+    background-color: #f9eae8;
+    color: #5b1415;
+  }
+
+  @media (min-width: 640px) {
+    .form-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

@@ -1,0 +1,542 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { resolveMediaUrl } from '../../../lib/supabase';
+import type { ProjectRow } from '../../../types/database';
+
+const adminUser = Astro.locals.adminUser;
+const supabase = Astro.locals.supabase;
+
+if (!adminUser || !supabase) {
+  return Astro.redirect('/admin/login');
+}
+
+const { data, error } = await supabase
+  .from('projects')
+  .select('*')
+  .order('display_order', { ascending: true })
+  .order('created_at', { ascending: false });
+
+const projects = (data ?? []) as ProjectRow[];
+---
+
+<AdminLayout title="Manage Projects — RS Architects Admin" activeNav="projects" userEmail={adminUser.email ?? ''}>
+  <header class="mgr-header">
+    <div>
+      <p class="eyebrow">
+        <span class="eyebrow__index">CMS</span>
+        <span>Project Catalogue</span>
+      </p>
+      <h1 class="section-heading mgr-header__title">Projects ({projects.length})</h1>
+    </div>
+
+    <div class="mgr-header__actions">
+      <!-- <button type="button" class="btn-editorial" data-seed-demo-btn>
+        <span>Import Demo Catalogue</span>
+      </button> -->
+      <a href="/admin/projects/new" class="btn-editorial btn-editorial--rust">
+        <span>+ New Project</span>
+      </a>
+    </div>
+  </header>
+
+  <p class="mgr-feedback" role="status" aria-live="polite" hidden data-mgr-feedback></p>
+
+  {error && (
+    <div class="mgr-error" role="alert">
+      Error loading projects: {error.message}
+    </div>
+  )}
+
+  <!-- Status Filters & Search -->
+  <div class="mgr-toolbar">
+    <div class="mgr-tabs" role="group" aria-label="Filter projects by status">
+      {['all', 'published', 'draft', 'archived'].map((status) => (
+        <button
+          type="button"
+          class:list={['tab-btn', { 'is-active': status === 'all' }]}
+          data-status-filter={status}
+        >
+          {status}
+        </button>
+      ))}
+    </div>
+
+    <div class="mgr-search">
+      <label for="mgr-search-input" class="sr-only">Search projects</label>
+      <input id="mgr-search-input" type="search" placeholder="Search title, category, location..." data-search-input />
+    </div>
+  </div>
+
+  {projects.length === 0 ? (
+    <div class="mgr-empty">
+      <p>Your Supabase <code>projects</code> table is currently empty.</p>
+    </div>
+  ) : (
+    <div class="mgr-table-wrap">
+      <table class="mgr-table">
+        <thead>
+          <tr>
+            <th>Project</th>
+            <th>Category / Location</th>
+            <th>Status</th>
+            <th>Featured</th>
+            <th>Order</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody data-projects-tbody>
+          {projects.map((project) => (
+            <tr
+              data-project-row
+              data-id={project.id}
+              data-status={project.status}
+              data-search={`${project.title} ${project.category} ${project.location ?? ''} ${project.slug}`.toLowerCase()}
+            >
+              <td>
+                <div class="proj-cell">
+                  <img
+                    src={resolveMediaUrl(project.cover_image_path)}
+                    alt={project.title}
+                    class="proj-cell__img"
+                    width="72"
+                    height="48"
+                  />
+                  <div>
+                    <a href={`/admin/projects/${project.id}/edit`} class="proj-cell__title">{project.title}</a>
+                    <span class="proj-cell__slug">/{project.slug}</span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span>{project.category}</span>
+                <span class="proj-cell__sub">{project.location || '—'} &middot; {project.year || '—'}</span>
+              </td>
+              <td>
+                <select
+                  aria-label={`Status for ${project.title}`}
+                  class="inline-select"
+                  data-inline-status={project.id}
+                >
+                  <option value="draft" selected={project.status === 'draft'}>Draft</option>
+                  <option value="published" selected={project.status === 'published'}>Published</option>
+                  <option value="archived" selected={project.status === 'archived'}>Archived</option>
+                </select>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class:list={['feature-toggle', { 'is-featured': project.is_featured }]}
+                  data-toggle-featured={project.id}
+                  data-featured={project.is_featured ? 'true' : 'false'}
+                >
+                  {project.is_featured ? 'Featured' : 'Standard'}
+                </button>
+              </td>
+              <td>
+                <input
+                  type="number"
+                  class="order-input"
+                  value={project.display_order}
+                  aria-label={`Display order for ${project.title}`}
+                  data-inline-order={project.id}
+                />
+              </td>
+              <td>
+                <div class="row-actions">
+                  <a href={`/admin/projects/${project.id}/edit`} class="action-link">Edit</a>
+                  {project.status === 'published' && (
+                    <a href={`/projects/${project.slug}`} target="_blank" rel="noopener noreferrer" class="action-link">
+                      View &nearr;
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    class="action-delete"
+                    data-delete-project={project.id}
+                    data-title={project.title}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</AdminLayout>
+
+<script>
+  const feedbackEl = document.querySelector('[data-mgr-feedback]');
+  const statusBtns = document.querySelectorAll('[data-status-filter]');
+  const searchInput = document.querySelector('[data-search-input]') as HTMLInputElement | null;
+  const rows = document.querySelectorAll('[data-project-row]');
+  const seedBtn = document.querySelector('[data-seed-demo-btn]');
+
+  let currentStatus = 'all';
+  let currentQuery = '';
+
+  const showFeedback = (msg: string, isError = false) => {
+    if (!feedbackEl) return;
+    feedbackEl.textContent = msg;
+    feedbackEl.classList.toggle('is-error', isError);
+    feedbackEl.removeAttribute('hidden');
+  };
+
+  const filterRows = () => {
+    rows.forEach((row) => {
+      const rowStatus = row.getAttribute('data-status') || '';
+      const rowSearch = row.getAttribute('data-search') || '';
+      const matchStatus = currentStatus === 'all' || rowStatus === currentStatus;
+      const matchSearch = !currentQuery || rowSearch.includes(currentQuery);
+      if (matchStatus && matchSearch) {
+        row.removeAttribute('hidden');
+      } else {
+        row.setAttribute('hidden', '');
+      }
+    });
+  };
+
+  statusBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentStatus = btn.getAttribute('data-status-filter') || 'all';
+      statusBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+      filterRows();
+    });
+  });
+
+  searchInput?.addEventListener('input', () => {
+    currentQuery = searchInput.value.trim().toLowerCase();
+    filterRows();
+  });
+
+  // Inline Status Change
+  document.querySelectorAll('[data-inline-status]').forEach((selectEl) => {
+    selectEl.addEventListener('change', async () => {
+      const sel = selectEl as HTMLSelectElement;
+      const id = sel.getAttribute('data-inline-status');
+      const status = sel.value;
+      const res = await fetch(`/api/admin/projects/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showFeedback(data.error || 'Unable to update status.', true);
+        return;
+      }
+      const row = sel.closest('[data-project-row]');
+      row?.setAttribute('data-status', status);
+      filterRows();
+      showFeedback(`Project status updated to "${status}".`);
+    });
+  });
+
+  // Toggle Featured
+  document.querySelectorAll('[data-toggle-featured]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-toggle-featured');
+      const current = btn.getAttribute('data-featured') === 'true';
+      const nextVal = !current;
+
+      const res = await fetch(`/api/admin/projects/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_featured: nextVal }),
+      });
+      if (!res.ok) {
+        showFeedback('Unable to update featured status.', true);
+        return;
+      }
+      btn.setAttribute('data-featured', String(nextVal));
+      btn.classList.toggle('is-featured', nextVal);
+      btn.textContent = nextVal ? 'Featured' : 'Standard';
+      showFeedback(nextVal ? 'Project marked as featured.' : 'Project unmarked as featured.');
+    });
+  });
+
+  // Inline Order Change
+  document.querySelectorAll('[data-inline-order]').forEach((inputEl) => {
+    inputEl.addEventListener('change', async () => {
+      const input = inputEl as HTMLInputElement;
+      const id = input.getAttribute('data-inline-order');
+      const display_order = Number(input.value) || 0;
+      const res = await fetch(`/api/admin/projects/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ display_order }),
+      });
+      if (!res.ok) {
+        showFeedback('Unable to update display order.', true);
+        return;
+      }
+      showFeedback(`Display order updated to ${display_order}.`);
+    });
+  });
+
+  // Delete Project
+  document.querySelectorAll('[data-delete-project]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-delete-project');
+      const title = btn.getAttribute('data-title') || 'this project';
+      if (!window.confirm(`Permanently delete "${title}" and its associated media?`)) return;
+
+      const res = await fetch(`/api/admin/projects/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) {
+        showFeedback(data.error || 'Failed to delete project.', true);
+        return;
+      }
+      btn.closest('[data-project-row]')?.remove();
+      showFeedback(`Deleted "${title}".`);
+    });
+  });
+
+  // Import Demo Catalogue
+  seedBtn?.addEventListener('click', async () => {
+    seedBtn.setAttribute('disabled', 'true');
+    showFeedback('Importing demonstration projects and uploading images to Supabase Storage...');
+    try {
+      const res = await fetch('/api/admin/seed-demo', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        showFeedback(data.error || 'Demo import failed.', true);
+        seedBtn.removeAttribute('disabled');
+        return;
+      }
+      showFeedback(`Imported ${data.created} demo projects (${data.skipped} skipped). Reloading...`);
+      setTimeout(() => window.location.reload(), 900);
+    } catch {
+      showFeedback('Network error importing demo projects.', true);
+      seedBtn.removeAttribute('disabled');
+    }
+  });
+</script>
+
+<style>
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .mgr-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--rule-hairline-strong);
+    margin-bottom: 1.5rem;
+  }
+
+  .mgr-header__title {
+    margin-top: 0.5rem;
+    font-size: clamp(1.85rem, 3vw, 2.6rem);
+  }
+
+  .mgr-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }
+
+  .mgr-feedback {
+    padding: 0.85rem 1.15rem;
+    background-color: #eaf4ec;
+    border-left: 3px solid #215732;
+    color: #163d23;
+    font-size: var(--text-small);
+    margin-bottom: 1.25rem;
+  }
+
+  .mgr-feedback.is-error,
+  .mgr-error {
+    padding: 0.85rem 1.15rem;
+    background-color: #f9eae8;
+    border-left: 3px solid #9e2a2b;
+    color: #5b1415;
+    margin-bottom: 1.25rem;
+  }
+
+  .mgr-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .mgr-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .tab-btn {
+    background: #fff;
+    border: 1px solid var(--rule-hairline-strong);
+    padding: 0.45rem 0.9rem;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .tab-btn.is-active {
+    background-color: var(--surface-charcoal);
+    border-color: var(--surface-charcoal);
+    color: var(--ink-ivory);
+  }
+
+  .mgr-search input {
+    min-width: 260px;
+    padding: 0.55rem 0.85rem;
+    background-color: #fff;
+    border: 1px solid var(--rule-hairline-strong);
+    font-size: var(--text-small);
+  }
+
+  .mgr-empty {
+    background-color: #fff;
+    border: 1px solid var(--rule-hairline-strong);
+    padding: 2.5rem;
+    display: grid;
+    gap: 0.75rem;
+    color: var(--ink-secondary);
+  }
+
+  .mgr-table-wrap {
+    background-color: #fff;
+    border: 1px solid var(--rule-hairline-strong);
+    overflow-x: auto;
+  }
+
+  .mgr-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-small);
+  }
+
+  .mgr-table th {
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--rule-hairline-strong);
+    background-color: var(--surface-plaster);
+  }
+
+  .mgr-table td {
+    padding: 1rem;
+    border-bottom: 1px solid var(--rule-hairline);
+    vertical-align: middle;
+  }
+
+  .mgr-table tr[hidden] {
+    display: none;
+  }
+
+  .proj-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+
+  .proj-cell__img {
+    width: 72px;
+    height: 48px;
+    object-fit: cover;
+    border: 1px solid var(--rule-hairline);
+    flex-shrink: 0;
+  }
+
+  .proj-cell__title {
+    font-weight: 600;
+    color: var(--ink-primary);
+    display: block;
+  }
+
+  .proj-cell__title:hover {
+    color: var(--accent-rust);
+  }
+
+  .proj-cell__slug,
+  .proj-cell__sub {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+  }
+
+  .inline-select {
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--rule-hairline-strong);
+    background-color: var(--surface-parchment);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+  }
+
+  .feature-toggle {
+    padding: 0.32rem 0.65rem;
+    border: 1px solid var(--rule-hairline-strong);
+    background: transparent;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+  }
+
+  .feature-toggle.is-featured {
+    border-color: var(--accent-rust);
+    background-color: var(--accent-rust-soft);
+    color: var(--accent-terracotta);
+    font-weight: 500;
+  }
+
+  .order-input {
+    width: 68px;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--rule-hairline-strong);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+
+  .row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .action-link {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent-rust);
+  }
+
+  .action-delete {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #9e2a2b;
+  }
+</style>

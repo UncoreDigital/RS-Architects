@@ -1,0 +1,142 @@
+---
+interface Props {
+  src: string;
+  alt: string;
+  ratio?: string;
+  specCode?: string;
+  caption?: string;
+  isDemo?: boolean;
+  priority?: boolean;
+  tone?: 'stone' | 'charcoal' | 'plaster';
+}
+
+const {
+  src,
+  alt,
+  ratio = '16 / 10',
+  specCode,
+  caption,
+  isDemo = false,
+  priority = false,
+  tone = 'stone',
+} = Astro.props;
+---
+
+<div class:list={['media-frame', `media-frame--${tone}`]} style={`aspect-ratio: ${ratio};`}>
+  <span class="corner corner--tl" aria-hidden="true"></span>
+  <span class="corner corner--br" aria-hidden="true"></span>
+
+  <img
+    src={src}
+    alt={alt}
+    loading={priority ? 'eager' : 'lazy'}
+    decoding={priority ? 'sync' : 'async'}
+    class="media-frame__img"
+  />
+
+  {(specCode || isDemo) && (
+    <div class="media-frame__overlay">
+      {specCode && <span class="media-frame__badge">{specCode}</span>}
+      {isDemo && <span class="media-frame__demo">Concept Study</span>}
+    </div>
+  )}
+
+  {caption && <div class="media-frame__caption">{caption}</div>}
+</div>
+
+<style>
+  .media-frame {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--rule-hairline-strong);
+    background-color: var(--surface-stone);
+  }
+
+  .media-frame--charcoal {
+    background-color: var(--surface-patina);
+    border-color: var(--rule-hairline-light);
+  }
+
+  .media-frame--plaster {
+    background-color: var(--surface-plaster);
+  }
+
+  .media-frame__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--duration-slow) var(--ease-architectural);
+  }
+
+  .corner {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .corner--tl {
+    top: 8px;
+    left: 8px;
+    border-top: 1.5px solid var(--accent-rust);
+    border-left: 1.5px solid var(--accent-rust);
+  }
+
+  .corner--br {
+    bottom: 8px;
+    right: 8px;
+    border-bottom: 1.5px solid var(--accent-rust);
+    border-right: 1.5px solid var(--accent-rust);
+  }
+
+  .media-frame__overlay {
+    position: absolute;
+    left: 0.85rem;
+    right: 0.85rem;
+    top: 0.85rem;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    pointer-events: none;
+  }
+
+  .media-frame__badge,
+  .media-frame__demo {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.28rem 0.6rem;
+    background-color: rgba(20, 19, 18, 0.82);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(243, 239, 234, 0.16);
+    color: var(--ink-ivory);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .media-frame__demo {
+    border-color: rgba(200, 90, 23, 0.7);
+    color: #f3b58e;
+    margin-left: auto;
+  }
+
+  .media-frame__caption {
+    position: absolute;
+    left: 0.85rem;
+    right: 0.85rem;
+    bottom: 0.85rem;
+    z-index: 2;
+    padding: 0.5rem 0.75rem;
+    background-color: rgba(20, 19, 18, 0.82);
+    backdrop-filter: blur(6px);
+    color: var(--ink-ivory);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    border: 1px solid rgba(243, 239, 234, 0.14);
+  }
+</style>

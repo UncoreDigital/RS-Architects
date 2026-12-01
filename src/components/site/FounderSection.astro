@@ -1,0 +1,203 @@
+---
+import DatumMark from '../shared/DatumMark.astro';
+import MediaFrame from '../shared/MediaFrame.astro';
+---
+
+<section id="founder" class="founder section-pad">
+  <div class="container founder__layout">
+    <!-- Left Visual Column -->
+    <div class="founder__visual-col" data-reveal>
+      <div class="founder__frame-backdrop drafting-grid" aria-hidden="true"></div>
+      <div class="founder__visual-wrap">
+        <MediaFrame
+          src="/images/demo/founder-studio.jpg"
+          alt="Architect sketching plans on a drafting table"
+          ratio="4 / 5"
+          tone="plaster"
+          caption="Studio drafting table (Demo Image)"
+          isDemo={true}
+        />
+      </div>
+      <div class="founder__plate-note">
+        <DatumMark size={14} accent />
+        <span>Roshan Shah, Principal Architect</span>
+      </div>
+    </div>
+
+    <!-- Right Editorial Narrative Column -->
+    <div class="founder__content-col" data-reveal>
+      <div class="founder__header">
+        <p class="eyebrow">
+          <span>Founder &amp; Practice</span>
+        </p>
+      </div>
+
+      <h2 class="section-heading founder__heading">
+        Good buildings start with <em>how people live</em> and how light moves.
+      </h2>
+
+      <div class="founder__rule" data-reveal-rule></div>
+
+      <div class="founder__copy">
+        <p class="founder__lead">
+          Led by <strong>Roshan Shah</strong>, RS Architects designs practical, calming spaces shaped around each site,
+          climate, and daily routine.
+        </p>
+        <p>
+          We prefer honest, natural materials like concrete, lime plaster, stone, and timber over short-lived trends.
+          From early hand sketches to finished construction details, our focus stays on comfort, proportion, and lasting
+          craft.
+        </p>
+      </div>
+
+      <dl class="founder__pillars">
+        <div class="pillar">
+          <dt>Materials</dt>
+          <dd>Natural stone, lime plaster, raw concrete, and warm metal accents.</dd>
+        </div>
+        <div class="pillar">
+          <dt>Process</dt>
+          <dd>Careful site study, hand sketches, and clear construction drawings.</dd>
+        </div>
+        <div class="pillar">
+          <dt>Projects</dt>
+          <dd>Private homes, cultural spaces, workplaces, and custom interiors.</dd>
+        </div>
+      </dl>
+
+      <div class="founder__footer">
+        <a href="/studio" class="btn-editorial">
+          <span>About the Studio</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .founder {
+    background-color: var(--surface-parchment);
+    background-image: var(--canvas-bg);
+    background-size: 640px auto;
+    background-repeat: repeat;
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .founder__layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(3rem, 6vw, 5.5rem);
+    align-items: start;
+  }
+
+  .founder__visual-col {
+    position: relative;
+    padding-top: 1.5rem;
+    padding-left: clamp(0rem, 2vw, 2rem);
+  }
+
+  .founder__frame-backdrop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 78%;
+    height: 82%;
+    border: 1px solid rgba(200, 90, 23, 0.25);
+    pointer-events: none;
+  }
+
+  .founder__visual-wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 470px;
+  }
+
+  .founder__plate-note {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-top: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .founder__content-col {
+    display: grid;
+    gap: 1.65rem;
+  }
+
+  .founder__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .founder__heading {
+    max-width: 17ch;
+  }
+
+  .founder__rule {
+    width: 100%;
+    height: 1.5px;
+    background-color: var(--accent-rust);
+    opacity: 0.45;
+  }
+
+  .founder__copy {
+    display: grid;
+    gap: 1.15rem;
+    max-width: 56ch;
+    color: var(--ink-secondary);
+  }
+
+  .founder__lead {
+    font-size: var(--text-lead);
+    line-height: 1.55;
+    color: var(--ink-primary);
+  }
+
+  .founder__pillars {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1.5rem;
+    margin: 0.5rem 0 0;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule-hairline);
+  }
+
+  .pillar dt {
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+    margin-bottom: 0.45rem;
+    font-weight: 500;
+  }
+
+  .pillar dd {
+    margin: 0;
+    font-size: var(--text-small);
+    color: var(--ink-muted);
+    line-height: 1.55;
+  }
+
+  .founder__footer {
+    padding-top: 0.75rem;
+  }
+
+  @media (min-width: 960px) {
+    .founder__layout {
+      grid-template-columns: 0.92fr 1.08fr;
+      align-items: center;
+    }
+  }
+</style>

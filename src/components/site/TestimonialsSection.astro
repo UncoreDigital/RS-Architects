@@ -1,0 +1,815 @@
+---
+interface JournalSpread {
+  drawingType: 'plan' | 'section';
+  drawingCaption: string;
+  label: string;
+  quote: string;
+  attribution: string;
+  showCta?: boolean;
+}
+
+const journalSpreads: JournalSpread[] = [
+  {
+    drawingType: 'plan',
+    drawingCaption: 'Courtyard Plan Study',
+    label: 'Temporary Sample Entry',
+    quote:
+      'Space reserved for a verified client testimonial. Real feedback from homeowners and project partners will be shared here as built work is published.',
+    attribution: 'Sample Entry (Not a Verified Client Review)',
+  },
+  {
+    drawingType: 'section',
+    drawingCaption: 'Pavilion Section Study',
+    label: 'Client Stories',
+    quote:
+      'Every project is shaped by close conversation with the people who will live and work inside it. Verified client reflections will appear here soon.',
+    attribution: 'RS Architects Studio Journal',
+    showCta: true,
+  },
+];
+---
+
+<section id="testimonials" class="testimonials section-pad" aria-labelledby="testimonials-heading">
+  <div class="container">
+    <div class="testimonials__header" data-reveal>
+      <div>
+        <p class="eyebrow eyebrow--light">
+          <span>Client Reflections</span>
+        </p>
+        <h2 id="testimonials-heading" class="section-heading testimonials__heading">
+          Notes from <em>shared spaces.</em>
+        </h2>
+      </div>
+      <p class="testimonials__sub">
+        Turn the pages to preview how client stories live alongside our architectural drawings.
+      </p>
+    </div>
+
+    <!-- Fixed-Size Interactive Open Book -->
+    <div
+      class="book-stage"
+      data-book
+      data-spreads={JSON.stringify(journalSpreads)}
+      tabindex="0"
+      role="region"
+      aria-roledescription="interactive architectural journal book"
+      aria-label="Client reflections book. Use Previous and Next buttons or Left and Right arrow keys to turn pages."
+    >
+      <div class="book-binding">
+        <div class="book-stack book-stack--left" aria-hidden="true"></div>
+        <div class="book-stack book-stack--right" aria-hidden="true"></div>
+
+        <div class="book-spread" data-book-spread>
+          <div class="book-page book-page--left" data-base-left></div>
+          <div class="book-page book-page--right" data-base-right></div>
+          <div class="book-spine" aria-hidden="true"></div>
+
+          <div class="book-flipper" data-book-flipper hidden aria-hidden="true">
+            <div class="book-flipper__face book-flipper__face--front" data-flip-front></div>
+            <div class="book-flipper__face book-flipper__face--back" data-flip-back></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="book-controls">
+        <button
+          type="button"
+          class="book-btn"
+          data-book-prev
+          aria-label="Previous page"
+          disabled
+        >
+          <span aria-hidden="true">&larr;</span>
+          <span>Previous</span>
+        </button>
+
+        <div class="book-controls__center">
+          <span class="book-counter" data-book-counter aria-live="polite">01 / 02</span>
+          <div class="book-dots" role="tablist" aria-label="Select journal page">
+            {journalSpreads.map((_, idx) => (
+              <button
+                type="button"
+                role="tab"
+                class:list={['book-dot', { 'is-active': idx === 0 }]}
+                aria-selected={idx === 0 ? 'true' : 'false'}
+                aria-label={`Open page ${idx + 1}`}
+                data-book-dot={idx}
+              >
+                <span>{String(idx + 1).padStart(2, '0')}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="book-btn"
+          data-book-next
+          aria-label="Next page"
+        >
+          <span>Next</span>
+          <span aria-hidden="true">&rarr;</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  interface Spread {
+    drawingType: 'plan' | 'section';
+    drawingCaption: string;
+    label: string;
+    quote: string;
+    attribution: string;
+    showCta?: boolean;
+  }
+
+  const bookRoot = document.querySelector('[data-book]') as HTMLElement | null;
+  if (bookRoot) {
+    const spreads = JSON.parse(bookRoot.dataset.spreads || '[]') as Spread[];
+    const spreadEl = bookRoot.querySelector('[data-book-spread]') as HTMLElement;
+    const baseLeft = bookRoot.querySelector('[data-base-left]') as HTMLElement;
+    const baseRight = bookRoot.querySelector('[data-base-right]') as HTMLElement;
+    const flipper = bookRoot.querySelector('[data-book-flipper]') as HTMLElement;
+    const flipFront = bookRoot.querySelector('[data-flip-front]') as HTMLElement;
+    const flipBack = bookRoot.querySelector('[data-flip-back]') as HTMLElement;
+    const prevBtn = bookRoot.querySelector('[data-book-prev]') as HTMLButtonElement;
+    const nextBtn = bookRoot.querySelector('[data-book-next]') as HTMLButtonElement;
+    const counterEl = bookRoot.querySelector('[data-book-counter]') as HTMLElement;
+    const dotBtns = Array.from(bookRoot.querySelectorAll('[data-book-dot]')) as HTMLButtonElement[];
+
+    let currentIndex = 0;
+    let isAnimating = false;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isMobileLayout = () => window.matchMedia('(max-width: 719px)').matches;
+
+    const getDrawingSvg = (type: Spread['drawingType']) => {
+      if (type === 'plan') {
+        return `
+          <svg viewBox="0 0 360 320" fill="none" aria-hidden="true">
+            <!-- Outer boundary & wall thickness -->
+            <rect x="44" y="42" width="272" height="218" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.48"/>
+            <rect x="52" y="50" width="256" height="202" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.22"/>
+            <!-- Interior courtyard -->
+            <rect x="122" y="100" width="118" height="96" stroke="#c85a17" stroke-width="1.1" stroke-opacity="0.68"/>
+            <line x1="122" y1="100" x2="240" y2="196" stroke="#c85a17" stroke-width="0.6" stroke-opacity="0.28" stroke-dasharray="4 4"/>
+            <line x1="240" y1="100" x2="122" y2="196" stroke="#c85a17" stroke-width="0.6" stroke-opacity="0.28" stroke-dasharray="4 4"/>
+            <!-- Partition & threshold lines -->
+            <line x1="122" y1="50" x2="122" y2="100" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.38"/>
+            <line x1="240" y1="196" x2="240" y2="252" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.38"/>
+            <line x1="52" y1="148" x2="122" y2="148" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.32"/>
+            <!-- Door swing arc -->
+            <path d="M122 222 A24 24 0 0 1 146 246" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.35" stroke-dasharray="2 2"/>
+            <!-- Dimension lines -->
+            <line x1="44" y1="26" x2="316" y2="26" stroke="currentColor" stroke-width="0.65" stroke-opacity="0.32"/>
+            <line x1="44" y1="21" x2="44" y2="31" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.4"/>
+            <line x1="316" y1="21" x2="316" y2="31" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.4"/>
+            <!-- North orientation mark -->
+            <g transform="translate(296, 286)">
+              <circle cx="0" cy="0" r="14" stroke="currentColor" stroke-width="0.75" stroke-opacity="0.38"/>
+              <path d="M0 -10 L4 6 L0 2 L-4 6 Z" fill="#c85a17" fill-opacity="0.75"/>
+            </g>
+          </svg>
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 360 320" fill="none" aria-hidden="true">
+          <!-- Ground datum -->
+          <line x1="26" y1="234" x2="334" y2="234" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
+          <line x1="26" y1="240" x2="334" y2="240" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.22" stroke-dasharray="4 4"/>
+          <!-- Cantilever roof slab & structure -->
+          <rect x="46" y="106" width="268" height="16" stroke="currentColor" stroke-width="1.15" stroke-opacity="0.52" fill="#c85a17" fill-opacity="0.09"/>
+          <rect x="78" y="122" width="16" height="112" stroke="currentColor" stroke-width="0.95" stroke-opacity="0.42"/>
+          <rect x="228" y="122" width="18" height="112" stroke="currentColor" stroke-width="0.95" stroke-opacity="0.42"/>
+          <rect x="114" y="142" width="96" height="92" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.35"/>
+          <!-- Solar angle & courtyard light line -->
+          <line x1="292" y1="54" x2="146" y2="234" stroke="#c85a17" stroke-width="0.9" stroke-opacity="0.6" stroke-dasharray="4 4"/>
+          <circle cx="292" cy="54" r="12" stroke="#c85a17" stroke-width="0.9" stroke-opacity="0.65"/>
+          <!-- Alignment corner mark -->
+          <path d="M36 62V46H52" stroke="#c85a17" stroke-width="1" stroke-opacity="0.65"/>
+        </svg>
+      `;
+    };
+
+    const renderLeftPageHtml = (s: Spread) => `
+      <div class="page-sheet page-sheet--left">
+        <div class="page-artwork">
+          ${getDrawingSvg(s.drawingType)}
+        </div>
+        <div class="page-sheet__footer">
+          <span class="page-drawing-caption">${s.drawingCaption}</span>
+          <span class="page-corner-accent" aria-hidden="true"></span>
+        </div>
+      </div>
+    `;
+
+    const renderRightPageHtml = (s: Spread) => `
+      <div class="page-sheet page-sheet--right">
+        <div class="page-sheet__top">
+          <span class="page-label">${s.label}</span>
+        </div>
+
+        <div class="page-right-body">
+          <span class="page-quote-mark" aria-hidden="true">&ldquo;</span>
+          <blockquote class="page-quote">${s.quote}</blockquote>
+          <div class="page-attribution">
+            <span class="page-patron">${s.attribution}</span>
+            ${s.showCta ? '<a href="/contact" class="page-cta-link">Get in Touch &rarr;</a>' : ''}
+          </div>
+        </div>
+
+        <div class="page-sheet__footer page-sheet__footer--right">
+          <svg width="64" height="20" viewBox="0 0 64 20" fill="none" aria-hidden="true">
+            <line x1="0" y1="14" x2="54" y2="14" stroke="#141312" stroke-opacity="0.22" stroke-dasharray="3 3"/>
+            <path d="M54 6V14H46" stroke="#c85a17" stroke-width="1.2" stroke-opacity="0.7"/>
+          </svg>
+        </div>
+      </div>
+    `;
+
+    const syncControls = (idx: number) => {
+      prevBtn.disabled = idx === 0;
+      nextBtn.disabled = idx === spreads.length - 1;
+      counterEl.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(spreads.length).padStart(2, '0')}`;
+      dotBtns.forEach((btn, i) => {
+        const active = i === idx;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+    };
+
+    const renderStaticSpread = (idx: number) => {
+      const s = spreads[idx];
+      baseLeft.innerHTML = renderLeftPageHtml(s);
+      baseRight.innerHTML = renderRightPageHtml(s);
+      syncControls(idx);
+    };
+
+    const goToSpread = (targetIndex: number) => {
+      if (isAnimating || targetIndex === currentIndex || targetIndex < 0 || targetIndex >= spreads.length) {
+        return;
+      }
+
+      if (prefersReducedMotion) {
+        currentIndex = targetIndex;
+        renderStaticSpread(currentIndex);
+        return;
+      }
+
+      const direction = targetIndex > currentIndex ? 'next' : 'prev';
+      const current = spreads[currentIndex];
+      const next = spreads[targetIndex];
+
+      isAnimating = true;
+      prevBtn.disabled = true;
+      nextBtn.disabled = true;
+
+      const mobile = isMobileLayout();
+
+      flipper.className = 'book-flipper';
+      flipper.removeAttribute('hidden');
+
+      if (mobile) {
+        if (direction === 'next') {
+          baseRight.innerHTML = renderRightPageHtml(next);
+          flipFront.innerHTML = renderRightPageHtml(current);
+          flipBack.innerHTML = '';
+          flipper.classList.add('is-mobile-flip', 'is-turning-next');
+        } else {
+          baseRight.innerHTML = renderRightPageHtml(current);
+          flipFront.innerHTML = renderRightPageHtml(next);
+          flipBack.innerHTML = '';
+          flipper.classList.add('is-mobile-flip', 'is-turning-prev');
+        }
+      } else {
+        if (direction === 'next') {
+          baseLeft.innerHTML = renderLeftPageHtml(current);
+          baseRight.innerHTML = renderRightPageHtml(next);
+          flipFront.innerHTML = renderRightPageHtml(current);
+          flipBack.innerHTML = renderLeftPageHtml(next);
+          flipper.classList.add('is-turning-next');
+        } else {
+          baseLeft.innerHTML = renderLeftPageHtml(next);
+          baseRight.innerHTML = renderRightPageHtml(current);
+          flipFront.innerHTML = renderLeftPageHtml(current);
+          flipBack.innerHTML = renderRightPageHtml(next);
+          flipper.classList.add('is-turning-prev');
+        }
+      }
+
+      const durationMs = mobile ? 540 : 740;
+      window.setTimeout(() => {
+        currentIndex = targetIndex;
+        flipper.setAttribute('hidden', '');
+        flipper.className = 'book-flipper';
+        renderStaticSpread(currentIndex);
+        isAnimating = false;
+      }, durationMs);
+    };
+
+    renderStaticSpread(0);
+
+    prevBtn.addEventListener('click', () => goToSpread(currentIndex - 1));
+    nextBtn.addEventListener('click', () => goToSpread(currentIndex + 1));
+
+    dotBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', () => goToSpread(idx));
+    });
+
+    bookRoot.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        goToSpread(currentIndex + 1);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        goToSpread(currentIndex - 1);
+      }
+    });
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    spreadEl.addEventListener(
+      'touchstart',
+      (e) => {
+        touchStartX = e.changedTouches[0].clientX;
+        touchStartY = e.changedTouches[0].clientY;
+      },
+      { passive: true }
+    );
+    spreadEl.addEventListener(
+      'touchend',
+      (e) => {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0) goToSpread(currentIndex + 1);
+          else goToSpread(currentIndex - 1);
+        }
+      },
+      { passive: true }
+    );
+  }
+</script>
+
+<style>
+  .testimonials {
+    background-color: var(--surface-charcoal);
+    color: var(--ink-ivory);
+    border-bottom: 1px solid var(--rule-hairline-light);
+    overflow-x: clip;
+  }
+
+  .testimonials__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-bottom: 2.25rem;
+    border-bottom: 1px solid var(--rule-hairline-light);
+    margin-bottom: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .testimonials__heading {
+    margin-top: 0.9rem;
+  }
+
+  .testimonials__sub {
+    max-width: 30rem;
+    font-size: var(--text-small);
+    color: var(--ink-ivory-muted);
+  }
+
+  .book-stage {
+    width: 100%;
+    max-width: 1040px;
+    margin-inline: auto;
+    display: grid;
+    gap: 2rem;
+    outline: none;
+  }
+
+  /* Physical Book Cover / Binding Frame */
+  .book-binding {
+    position: relative;
+    width: 100%;
+    padding: 10px 12px 14px;
+    background: linear-gradient(180deg, #2b2724 0%, #1d1a18 100%);
+    border: 1px solid rgba(200, 90, 23, 0.35);
+    box-shadow:
+      0 32px 64px -20px rgba(0, 0, 0, 0.72),
+      0 12px 24px -10px rgba(0, 0, 0, 0.55);
+  }
+
+  .book-stack {
+    position: absolute;
+    top: 14px;
+    bottom: 18px;
+    width: 8px;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .book-stack--left {
+    left: 4px;
+    background: repeating-linear-gradient(
+      to right,
+      #cfc5bc 0px,
+      #cfc5bc 1px,
+      #ebe4d8 1px,
+      #ebe4d8 2.5px
+    );
+  }
+
+  .book-stack--right {
+    right: 4px;
+    background: repeating-linear-gradient(
+      to left,
+      #cfc5bc 0px,
+      #cfc5bc 1px,
+      #ebe4d8 1px,
+      #ebe4d8 2.5px
+    );
+  }
+
+  /* Strict Fixed Height Prevents Book Resizing During Turns */
+  .book-spread {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 390px;
+    display: grid;
+    grid-template-columns: 1fr;
+    perspective: 2200px;
+    transform-style: preserve-3d;
+    background-color: #f4efe6;
+    box-shadow: 0 4px 0 #dcd4c6, 0 8px 0 #cbc1b1;
+  }
+
+  .book-page {
+    position: relative;
+    height: 100%;
+    width: 100%;
+    color: var(--ink-primary);
+    overflow: hidden;
+  }
+
+  .book-page--left {
+    display: none;
+  }
+
+  .book-spine {
+    display: none;
+  }
+
+  :global(.page-sheet) {
+    height: 100%;
+    width: 100%;
+    padding: clamp(1.35rem, 3vw, 2.5rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    background-color: #f5f0e7;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.045'/%3E%3C/svg%3E");
+  }
+
+  :global(.page-sheet--left) {
+    background: linear-gradient(to right, #f5f0e7 0%, #f5f0e7 84%, #e5dccd 97%, #d4c9b7 100%);
+    border-right: 1px solid rgba(20, 19, 18, 0.12);
+  }
+
+  :global(.page-sheet--right) {
+    background: linear-gradient(to left, #f5f0e7 0%, #f5f0e7 84%, #e5dccd 97%, #d4c9b7 100%);
+  }
+
+  :global(.page-artwork) {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding-block: 0.5rem;
+  }
+
+  :global(.page-artwork svg) {
+    width: 100%;
+    max-width: 340px;
+    height: auto;
+    max-height: 100%;
+    color: #3a3632;
+  }
+
+  :global(.page-sheet__top) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  :global(.page-label) {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+    font-weight: 500;
+  }
+
+  :global(.page-right-body) {
+    display: grid;
+    gap: 1.15rem;
+    margin-block: auto;
+  }
+
+  :global(.page-quote-mark) {
+    font-family: var(--font-serif);
+    font-size: 3.25rem;
+    line-height: 0.6;
+    color: var(--accent-rust);
+  }
+
+  :global(.page-quote) {
+    font-family: var(--font-serif);
+    font-size: clamp(1.22rem, 1.9vw, 1.65rem);
+    line-height: 1.42;
+    color: var(--ink-primary);
+    margin: 0;
+  }
+
+  :global(.page-attribution) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(200, 90, 23, 0.35);
+  }
+
+  :global(.page-patron) {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ink-secondary);
+  }
+
+  :global(.page-cta-link) {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+    border-bottom: 1px solid var(--accent-rust);
+    padding-bottom: 0.15rem;
+  }
+
+  :global(.page-sheet__footer) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 0.5rem;
+  }
+
+  :global(.page-sheet__footer--right) {
+    justify-content: flex-end;
+  }
+
+  :global(.page-drawing-caption) {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  :global(.page-corner-accent) {
+    width: 16px;
+    height: 16px;
+    border-right: 1.5px solid rgba(200, 90, 23, 0.55);
+    border-bottom: 1.5px solid rgba(200, 90, 23, 0.55);
+  }
+
+  /* 3D Page Flipper */
+  .book-flipper {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .book-flipper[hidden] {
+    display: none;
+  }
+
+  .book-flipper__face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    overflow: hidden;
+    color: var(--ink-primary);
+  }
+
+  .book-flipper__face--back {
+    transform: rotateY(180deg);
+  }
+
+  .book-flipper.is-mobile-flip {
+    transform-origin: left center;
+  }
+
+  .book-flipper.is-mobile-flip.is-turning-next {
+    animation: mobileTurnNext 540ms cubic-bezier(0.35, 0.08, 0.2, 1) forwards;
+  }
+
+  .book-flipper.is-mobile-flip.is-turning-prev {
+    animation: mobileTurnPrev 540ms cubic-bezier(0.35, 0.08, 0.2, 1) forwards;
+  }
+
+  @keyframes mobileTurnNext {
+    0% {
+      transform: rotateY(0deg);
+      box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    }
+    50% {
+      transform: rotateY(-92deg);
+      box-shadow: -18px 8px 28px rgba(0, 0, 0, 0.42);
+    }
+    100% {
+      transform: rotateY(-170deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes mobileTurnPrev {
+    0% {
+      transform: rotateY(-145deg);
+      opacity: 0.25;
+      box-shadow: -18px 8px 28px rgba(0, 0, 0, 0.35);
+    }
+    100% {
+      transform: rotateY(0deg);
+      opacity: 1;
+      box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    }
+  }
+
+  @keyframes desktopTurnNext {
+    0% {
+      transform: rotateY(0deg);
+      box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    }
+    48% {
+      transform: rotateY(-88deg);
+      box-shadow: -22px 12px 42px rgba(20, 19, 18, 0.38);
+    }
+    100% {
+      transform: rotateY(-180deg);
+      box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    }
+  }
+
+  @keyframes desktopTurnPrev {
+    0% {
+      transform: rotateY(0deg);
+      box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    }
+    48% {
+      transform: rotateY(88deg);
+      box-shadow: 22px 12px 42px rgba(20, 19, 18, 0.38);
+    }
+    100% {
+      transform: rotateY(180deg);
+      box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    }
+  }
+
+  /* Controls Bar */
+  .book-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+  }
+
+  .book-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.7rem 1.35rem;
+    background: transparent;
+    border: 1px solid var(--accent-rust);
+    color: var(--ink-ivory);
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-architectural),
+      border-color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .book-btn:hover:not(:disabled) {
+    background-color: var(--accent-rust);
+    border-color: var(--accent-rust);
+  }
+
+  .book-btn:disabled {
+    opacity: 0.35;
+    border-color: var(--rule-hairline-light);
+    cursor: not-allowed;
+  }
+
+  .book-controls__center {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .book-counter {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    letter-spacing: 0.14em;
+    color: var(--ink-ivory);
+  }
+
+  .book-dots {
+    display: flex;
+    gap: 0.45rem;
+  }
+
+  .book-dot {
+    background: transparent;
+    border: 1px solid var(--rule-hairline-light);
+    color: var(--ink-ivory-muted);
+    padding: 0.3rem 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    cursor: pointer;
+  }
+
+  .book-dot.is-active {
+    border-color: var(--accent-rust);
+    background-color: var(--accent-rust);
+    color: var(--ink-ivory);
+  }
+
+  @media (min-width: 720px) {
+    .book-spread {
+      grid-template-columns: 1fr 1fr;
+      height: 470px;
+    }
+
+    .book-page--left {
+      display: block;
+    }
+
+    .book-spine {
+      display: block;
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 26px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 6;
+      background: linear-gradient(
+        to right,
+        transparent 0%,
+        rgba(20, 19, 18, 0.08) 38%,
+        rgba(20, 19, 18, 0.24) 50%,
+        rgba(20, 19, 18, 0.08) 62%,
+        transparent 100%
+      );
+    }
+
+    .book-flipper.is-turning-next {
+      left: 50%;
+      width: 50%;
+      transform-origin: left center;
+      animation: desktopTurnNext 740ms cubic-bezier(0.35, 0.08, 0.2, 1) forwards;
+    }
+
+    .book-flipper.is-turning-prev {
+      left: 0;
+      width: 50%;
+      transform-origin: right center;
+      animation: desktopTurnPrev 740ms cubic-bezier(0.35, 0.08, 0.2, 1) forwards;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .book-spread {
+      height: 510px;
+    }
+  }
+</style>

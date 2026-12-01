@@ -1,0 +1,366 @@
+/* ==========================================================================
+   RS ARCHITECTS — GLOBAL BASE, TEXTURES & EDITORIAL UTILITIES
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--surface-charcoal);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background-color: var(--surface-parchment);
+  background-image: var(--canvas-bg);
+  background-size: 640px auto;
+  background-repeat: repeat;
+  background-position: center top;
+  color: var(--ink-primary);
+  overflow-x: clip;
+  position: relative;
+}
+
+img,
+picture,
+video,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+blockquote {
+  margin: 0;
+}
+
+/* Accessibility: Skip Link & Focus States */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: var(--gutter);
+  z-index: 200;
+  padding: 0.75rem 1.25rem;
+  background-color: var(--surface-charcoal);
+  color: var(--ink-ivory);
+  border: 1px solid var(--accent-rust);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: top var(--duration-fast) var(--ease-architectural);
+}
+
+.skip-link:focus {
+  top: 1rem;
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-rust);
+  outline-offset: 3px;
+}
+
+/* Layout Containers */
+.container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.section-pad {
+  padding-block: var(--section-space);
+}
+
+/* Typographic Utilities */
+.font-serif {
+  font-family: var(--font-serif);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-rust);
+  font-weight: 500;
+}
+
+.eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 22px;
+  height: 1.5px;
+  background-color: var(--accent-rust);
+}
+
+.eyebrow--light {
+  color: #e67c3b;
+}
+
+.eyebrow--light::before {
+  background-color: var(--accent-rust);
+}
+
+.eyebrow__index {
+  color: var(--accent-rust);
+  font-weight: 500;
+}
+
+.section-heading {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: var(--text-h2);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+
+.section-heading em {
+  font-style: italic;
+  font-weight: 400;
+}
+
+/* Placeholder Marker Badge — transparent, non-deceptive labelling */
+.placeholder-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.22rem 0.55rem;
+  border: 1px dashed var(--rule-hairline-strong);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  background-color: rgba(243, 239, 234, 0.55);
+}
+
+.placeholder-tag--dark {
+  border-color: var(--rule-hairline-light-strong);
+  color: var(--ink-ivory-muted);
+  background-color: rgba(20, 19, 18, 0.65);
+}
+
+.placeholder-tag::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: var(--accent-rust);
+}
+
+/* Architectural Button & Editorial Link Primitives */
+.btn-editorial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.9rem 1.65rem;
+  border: 1px solid var(--accent-rust);
+  background-color: transparent;
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: var(--radius-sharp);
+  transition:
+    background-color var(--duration-fast) var(--ease-architectural),
+    color var(--duration-fast) var(--ease-architectural),
+    border-color var(--duration-fast) var(--ease-architectural);
+}
+
+.btn-editorial:hover {
+  background-color: var(--accent-rust);
+  border-color: var(--accent-rust);
+  color: var(--ink-ivory);
+}
+
+.btn-editorial--rust {
+  background-color: var(--accent-rust);
+  border-color: var(--accent-rust);
+  color: var(--ink-ivory);
+}
+
+.btn-editorial--rust:hover {
+  background-color: var(--accent-terracotta);
+  border-color: var(--accent-terracotta);
+  color: var(--ink-ivory);
+}
+
+.btn-editorial--light {
+  border-color: rgba(200, 90, 23, 0.75);
+  color: var(--ink-ivory);
+}
+
+.btn-editorial--light:hover {
+  background-color: var(--accent-rust);
+  border-color: var(--accent-rust);
+  color: var(--ink-ivory);
+}
+
+.link-rule {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding-bottom: 0.35rem;
+  color: var(--ink-primary);
+  transition: color var(--duration-fast) var(--ease-architectural);
+}
+
+.link-rule::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background-color: var(--accent-rust);
+  transform-origin: left center;
+  transition:
+    transform var(--duration-medium) var(--ease-architectural),
+    background-color var(--duration-fast) var(--ease-architectural);
+}
+
+.link-rule:hover {
+  color: var(--accent-rust);
+}
+
+.link-rule:hover::after {
+  background-color: var(--accent-terracotta);
+}
+
+/* Light Canvas Texture Surfaces & Drafting Grid Helper */
+.canvas-surface {
+  background-color: var(--surface-parchment);
+  background-image: var(--canvas-bg);
+  background-size: 640px auto;
+  background-repeat: repeat;
+  background-position: center top;
+}
+
+.canvas-surface--plaster {
+  background-color: var(--surface-plaster);
+  background-image: var(--canvas-bg-plaster);
+  background-size: 640px auto;
+  background-repeat: repeat;
+  background-position: center top;
+}
+
+.drafting-grid {
+  position: relative;
+}
+
+.drafting-grid::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(to right, rgba(20, 19, 18, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 19, 18, 0.08) 1px, transparent 1px);
+  background-size: 96px 96px;
+}
+
+.drafting-grid > * {
+  position: relative;
+  z-index: 1;
+}
+
+.drafting-grid--dark {
+  background-image:
+    linear-gradient(to right, rgba(243, 239, 234, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(243, 239, 234, 0.05) 1px, transparent 1px);
+  background-size: 96px 96px;
+}
+
+/* Scroll Reveal Animation */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity var(--duration-slow) var(--ease-architectural),
+    transform var(--duration-slow) var(--ease-architectural);
+}
+
+[data-reveal='visible'] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+[data-reveal-rule] {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--duration-slow) var(--ease-architectural);
+}
+
+[data-reveal-rule='visible'] {
+  transform: scaleX(1);
+}
+
+/* Reduced Motion Respect */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+
+  [data-reveal-rule] {
+    transform: scaleX(1);
+  }
+}

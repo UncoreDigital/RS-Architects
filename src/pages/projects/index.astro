@@ -1,0 +1,565 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DatumMark from '../../components/shared/DatumMark.astro';
+import MediaFrame from '../../components/shared/MediaFrame.astro';
+import { DEMO_CATEGORIES } from '../../data/demoProjects';
+import { getPublicProjects } from '../../lib/projects';
+
+const { projects, error } = await getPublicProjects();
+
+const dynamicCategories = Array.from(new Set(projects.map((p) => p.category)));
+const categories = [
+  'All',
+  ...Array.from(new Set([...DEMO_CATEGORIES.filter((c) => c !== 'All'), ...dynamicCategories])),
+].filter((cat) => cat === 'All' || projects.some((p) => p.category === cat));
+
+const initialCategoryParam = Astro.url.searchParams.get('category');
+const initialCategory =
+  initialCategoryParam && categories.includes(initialCategoryParam) ? initialCategoryParam : 'All';
+
+const initialVisibleCount =
+  initialCategory === 'All'
+    ? projects.length
+    : projects.filter((p) => p.category === initialCategory).length;
+
+// Empty-state message only applies when a user actively filters and zero items match
+const showFilterEmptyInitially = initialCategory !== 'All' && initialVisibleCount === 0;
+
+// Compute sequential numbers dynamically across visible items (01, 02, 03...)
+let visibleSeq = 0;
+---
+
+<BaseLayout
+  title="Projects | RS Architects"
+  description="Browse architectural works and concept studies by RS Architects across residential, commercial, interior, and renovation spaces."
+  headerTheme="light"
+>
+  <!-- Archive Header -->
+  <section class="archive-hero drafting-grid">
+    <div class="container archive-hero__inner">
+      <div class="archive-hero__top">
+        <p class="eyebrow">
+          <span>Project Archive</span>
+        </p>
+      </div>
+
+      <div class="archive-hero__grid">
+        <h1 class="archive-hero__title">
+          Architectural studies across <em>homes, workplaces,</em> and shared spaces.
+        </h1>
+        <div class="archive-hero__meta">
+          <p class="archive-hero__desc">
+            {error
+              ? error
+              : 'Browse our collection of concept projects and architectural drawings. Select any project to see more photos, plans, and design notes.'}
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Category Filter Bar -->
+  {projects.length > 0 && (
+    <section class="archive-filters" aria-label="Filter projects by category">
+      <div class="container archive-filters__inner">
+        <span class="archive-filters__label">Category</span>
+        <div class="archive-filters__list" role="group" aria-label="Project categories">
+          {categories.map((category) => {
+            const count =
+              category === 'All'
+                ? projects.length
+                : projects.filter((p) => p.category === category).length;
+            const isActive = initialCategory === category;
+            return (
+              <button
+                type="button"
+                class:list={['filter-btn', { 'is-active': isActive }]}
+                aria-pressed={isActive ? 'true' : 'false'}
+                data-filter-btn={category}
+              >
+                <span class="filter-btn__dot" aria-hidden="true"></span>
+                <span>{category}</span>
+                <span class="filter-btn__count">({count})</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- Project Catalogue Plates -->
+  <section class="archive-catalogue section-pad">
+    <div class="container">
+      {projects.length > 0 ? (
+        <>
+          <div class="catalogue-grid" data-catalogue-grid>
+            {projects.map((project) => {
+              const isVisible = initialCategory === 'All' || project.category === initialCategory;
+              if (isVisible) visibleSeq += 1;
+              const displayNum = isVisible ? String(visibleSeq).padStart(2, '0') : '';
+
+              return (
+                <article
+                  class="archive-plate"
+                  data-project-card
+                  data-category={project.category}
+                  hidden={!isVisible}
+                >
+                  <div class="archive-plate__sheet-bar">
+                    <div class="archive-plate__left-meta">
+                      <span class="archive-plate__num" data-project-num>{displayNum}</span>
+                      <span class="archive-plate__category">{project.category}</span>
+                    </div>
+                    <span class="archive-plate__year">{project.year}</span>
+                  </div>
+
+                  <a href={`/projects/${project.slug}`} class="archive-plate__media">
+                    <MediaFrame
+                      src={project.coverImageUrl}
+                      alt={project.coverAltText}
+                      ratio="16 / 10"
+                      tone="charcoal"
+                      isDemo={project.isDemo}
+                    />
+                  </a>
+
+                  <div class="archive-plate__content">
+                    <h2 class="archive-plate__title">
+                      <a href={`/projects/${project.slug}`}>{project.title}</a>
+                    </h2>
+                    <p class="archive-plate__summary">{project.shortDescription}</p>
+
+                    <dl class="archive-plate__specs">
+                      <div>
+                        <dt>Location</dt>
+                        <dd>{project.location}</dd>
+                      </div>
+                      <div>
+                        <dt>Year</dt>
+                        <dd>{project.year}</dd>
+                      </div>
+                    </dl>
+
+                    <a href={`/projects/${project.slug}`} class="link-rule archive-plate__cta">
+                      <DatumMark size={12} accent />
+                      <span>View Project</span>
+                      <span aria-hidden="true">&rarr;</span>
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          <!-- Only shown when an active filter yields zero matches -->
+          <div class="catalogue-empty" hidden={!showFilterEmptyInitially} data-catalogue-empty>
+            <p>No projects match the selected category filter.</p>
+            <button type="button" class="btn-editorial btn-editorial--rust" data-reset-filters>
+              Show All Projects
+            </button>
+          </div>
+        </>
+      ) : (
+        <div class="catalogue-quiet">
+          <p>Our project archive is currently being curated. Reach out to request a private portfolio overview.</p>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <!-- Bottom CTA -->
+  <section class="archive-cta">
+    <div class="container archive-cta__inner">
+      <div>
+        <p class="eyebrow">
+          <span>Work With Us</span>
+        </p>
+        <h2 class="section-heading archive-cta__heading">
+          Planning a home, workplace, or renovation?
+        </h2>
+      </div>
+      <div class="archive-cta__actions">
+        <a href="/studio" class="btn-editorial">
+          <span>About the Studio</span>
+        </a>
+        <a href="/contact" class="btn-editorial btn-editorial--rust">
+          <span>Get in Touch</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const filterButtons = document.querySelectorAll('[data-filter-btn]');
+  const cards = document.querySelectorAll('[data-project-card]');
+  const emptyEl = document.querySelector('[data-catalogue-empty]');
+  const resetBtn = document.querySelector('[data-reset-filters]');
+
+  const applyFilter = (category: string) => {
+    let visibleCount = 0;
+
+    cards.forEach((card) => {
+      const cardCat = card.getAttribute('data-category');
+      const matches = category === 'All' || cardCat === category;
+      const numEl = card.querySelector('[data-project-num]');
+
+      if (matches) {
+        visibleCount += 1;
+        card.removeAttribute('hidden');
+        if (numEl) {
+          numEl.textContent = String(visibleCount).padStart(2, '0');
+        }
+      } else {
+        card.setAttribute('hidden', '');
+      }
+    });
+
+    filterButtons.forEach((btn) => {
+      const isMatch = btn.getAttribute('data-filter-btn') === category;
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    });
+
+    if (emptyEl) {
+      if (category !== 'All' && visibleCount === 0) {
+        emptyEl.removeAttribute('hidden');
+      } else {
+        emptyEl.setAttribute('hidden', '');
+      }
+    }
+
+    const url = new URL(window.location.href);
+    if (category === 'All') {
+      url.searchParams.delete('category');
+    } else {
+      url.searchParams.set('category', category);
+    }
+    window.history.replaceState({}, '', url);
+  };
+
+  filterButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const selected = btn.getAttribute('data-filter-btn') || 'All';
+      applyFilter(selected);
+    });
+  });
+
+  resetBtn?.addEventListener('click', () => applyFilter('All'));
+</script>
+
+<style>
+  .archive-hero {
+    background-color: var(--surface-parchment);
+    background-image: var(--canvas-bg);
+    background-size: 640px auto;
+    background-repeat: repeat;
+    padding-top: calc(var(--header-height) + clamp(3rem, 6vw, 5.5rem));
+    padding-bottom: clamp(3rem, 5vw, 4.5rem);
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .archive-hero__inner {
+    display: grid;
+    gap: 1.75rem;
+  }
+
+  .archive-hero__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .archive-hero__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    align-items: end;
+  }
+
+  .archive-hero__title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(2.4rem, 5vw, 4.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.025em;
+    max-width: 17ch;
+  }
+
+  .archive-hero__title em {
+    font-style: italic;
+  }
+
+  .archive-hero__meta {
+    display: grid;
+    gap: 1rem;
+    max-width: 30rem;
+  }
+
+  .archive-hero__desc {
+    color: var(--ink-secondary);
+  }
+
+  /* Filter Bar */
+  .archive-filters {
+    background-color: var(--surface-parchment);
+    background-image: var(--canvas-bg);
+    background-size: 640px auto;
+    border-bottom: 1px solid rgba(200, 90, 23, 0.3);
+    position: sticky;
+    top: var(--header-height);
+    z-index: 40;
+  }
+
+  .archive-filters__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1rem;
+  }
+
+  .archive-filters__label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+    font-weight: 500;
+  }
+
+  .archive-filters__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  .filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(243, 239, 234, 0.75);
+    border: 1px solid var(--rule-hairline-strong);
+    padding: 0.5rem 0.9rem;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+    transition:
+      background-color var(--duration-fast) var(--ease-architectural),
+      border-color var(--duration-fast) var(--ease-architectural),
+      color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .filter-btn:hover {
+    border-color: var(--accent-rust);
+    color: var(--accent-rust);
+  }
+
+  .filter-btn.is-active {
+    background-color: var(--accent-rust);
+    border-color: var(--accent-rust);
+    color: var(--ink-ivory);
+  }
+
+  .filter-btn__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: transparent;
+    border: 1px solid currentColor;
+  }
+
+  .filter-btn.is-active .filter-btn__dot {
+    background-color: var(--ink-ivory);
+    border-color: var(--ink-ivory);
+  }
+
+  .filter-btn__count {
+    opacity: 0.75;
+    font-size: 0.6875rem;
+  }
+
+  /* Archive Catalogue */
+  .archive-catalogue {
+    background-color: var(--surface-plaster);
+    background-image: var(--canvas-bg-plaster);
+    background-size: 640px auto;
+    background-repeat: repeat;
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .catalogue-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .archive-plate {
+    display: grid;
+    gap: 1.25rem;
+    padding: clamp(1.25rem, 2.5vw, 1.75rem);
+    background-color: rgba(243, 239, 234, 0.92);
+    border: 1px solid var(--rule-hairline-strong);
+    transition: border-color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .archive-plate[hidden] {
+    display: none;
+  }
+
+  .archive-plate:hover {
+    border-color: var(--accent-rust);
+  }
+
+  .archive-plate__sheet-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .archive-plate__left-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .archive-plate__num {
+    color: var(--ink-primary);
+    font-weight: 500;
+    padding-right: 0.65rem;
+    border-right: 1px solid var(--rule-hairline-strong);
+  }
+
+  .archive-plate__category {
+    color: var(--accent-rust);
+    font-weight: 500;
+  }
+
+  .archive-plate__media {
+    display: block;
+    overflow: hidden;
+  }
+
+  .archive-plate__media:hover :global(.media-frame__img) {
+    transform: scale(1.025);
+  }
+
+  .archive-plate__content {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .archive-plate__title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(1.5rem, 2.2vw, 2rem);
+    line-height: 1.18;
+  }
+
+  .archive-plate__title a:hover {
+    color: var(--accent-rust);
+  }
+
+  .archive-plate__summary {
+    font-size: var(--text-small);
+    color: var(--ink-secondary);
+  }
+
+  .archive-plate__specs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding-block: 0.9rem;
+    border-top: 1px solid var(--rule-hairline);
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .archive-plate__specs dt {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: 0.2rem;
+  }
+
+  .archive-plate__specs dd {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--ink-primary);
+  }
+
+  .archive-plate__cta {
+    justify-self: start;
+  }
+
+  .catalogue-empty,
+  .catalogue-quiet {
+    text-align: center;
+    padding-block: 3rem;
+    color: var(--ink-secondary);
+    display: grid;
+    gap: 1.25rem;
+    justify-items: center;
+  }
+
+  .catalogue-empty[hidden] {
+    display: none;
+  }
+
+  /* Bottom Archive CTA */
+  .archive-cta {
+    background-color: var(--surface-parchment);
+    background-image: var(--canvas-bg);
+    background-size: 640px auto;
+    padding-block: clamp(3.5rem, 6vw, 5rem);
+  }
+
+  .archive-cta__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2rem;
+  }
+
+  .archive-cta__heading {
+    margin-top: 0.9rem;
+    max-width: 20ch;
+    font-size: clamp(1.8rem, 3.2vw, 2.8rem);
+  }
+
+  .archive-cta__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  @media (min-width: 900px) {
+    .archive-hero__grid {
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 3.5rem;
+    }
+
+    .catalogue-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.5rem;
+    }
+  }
+</style>
