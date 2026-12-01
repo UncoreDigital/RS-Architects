@@ -47,6 +47,11 @@ textarea {
   color: inherit;
 }
 
+select option {
+  background-color: var(--surface-elevated);
+  color: var(--ink-primary);
+}
+
 a {
   color: inherit;
   text-decoration: none;
@@ -168,7 +173,7 @@ blockquote {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-muted);
-  background-color: rgba(243, 239, 234, 0.55);
+  background-color: var(--surface-badge);
 }
 
 .placeholder-tag--dark {
@@ -300,8 +305,8 @@ blockquote {
   pointer-events: none;
   z-index: 0;
   background-image:
-    linear-gradient(to right, rgba(20, 19, 18, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(20, 19, 18, 0.08) 1px, transparent 1px);
+    linear-gradient(to right, var(--grid-line-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line-color) 1px, transparent 1px);
   background-size: 96px 96px;
 }
 
@@ -315,6 +320,47 @@ blockquote {
     linear-gradient(to right, rgba(243, 239, 234, 0.05) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(243, 239, 234, 0.05) 1px, transparent 1px);
   background-size: 96px 96px;
+}
+
+/* Reusable Architectural Card Hover Zoom */
+.card-zoom {
+  transition:
+    border-color var(--duration-fast) var(--ease-architectural),
+    background-color var(--duration-fast) var(--ease-architectural);
+}
+
+.card-zoom__media {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-zoom__media img,
+.card-zoom__img {
+  transition: transform 0.72s var(--ease-architectural);
+  will-change: transform;
+}
+
+.card-zoom__title {
+  transition: color var(--duration-fast) var(--ease-architectural);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-zoom:hover,
+  .card-zoom:focus-within {
+    border-color: var(--accent-rust);
+  }
+
+  .card-zoom:hover .card-zoom__media img,
+  .card-zoom:hover .card-zoom__img,
+  .card-zoom:focus-within .card-zoom__media img,
+  .card-zoom:focus-within .card-zoom__img {
+    transform: scale(1.045);
+  }
+
+  .card-zoom:hover .card-zoom__title,
+  .card-zoom:focus-within .card-zoom__title {
+    color: var(--accent-rust);
+  }
 }
 
 /* Scroll Reveal Animation */
@@ -362,5 +408,12 @@ blockquote {
 
   [data-reveal-rule] {
     transform: scaleX(1);
+  }
+
+  .card-zoom:hover .card-zoom__media img,
+  .card-zoom:hover .card-zoom__img,
+  .card-zoom:focus-within .card-zoom__media img,
+  .card-zoom:focus-within .card-zoom__img {
+    transform: none !important;
   }
 }

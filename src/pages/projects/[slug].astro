@@ -3,11 +3,24 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import DatumMark from '../../components/shared/DatumMark.astro';
 import MediaFrame from '../../components/shared/MediaFrame.astro';
 import { getPublicProjectBySlug } from '../../lib/projects';
+import { buildContactHref } from '../../lib/contactLink';
 
 const { slug } = Astro.params;
 const { project, adjacent } = slug
   ? await getPublicProjectBySlug(slug)
   : { project: null, adjacent: { prev: null, next: null } };
+
+const projectContactHref = project
+  ? buildContactHref({
+      projectType: project.category,
+      subject: project.title,
+      message: `Hello RS Architects, I viewed "${project.title}" (${project.category}) and would like to discuss a similar project.`,
+    })
+  : buildContactHref({
+      projectType: 'Conceptual',
+      subject: 'Project Enquiry',
+      message: 'Hello RS Architects, I would like to discuss a new architectural project.',
+    });
 
 if (!project) {
   Astro.response.status = 404;
@@ -124,7 +137,7 @@ const galleryMedia = project ? project.media.filter((m) => m.mediaType !== 'draw
               </div>
             </dl>
 
-            <a href="/contact" class="btn-editorial btn-editorial--rust dossier-specs__cta">
+            <a href={projectContactHref} class="btn-editorial btn-editorial--rust dossier-specs__cta">
               <span>Get in Touch</span>
               <span aria-hidden="true">&rarr;</span>
             </a>
@@ -509,7 +522,7 @@ const galleryMedia = project ? project.media.filter((m) => m.mediaType !== 'draw
   }
 
   .pager-link:hover .pager-link__title {
-    color: var(--surface-stone);
+    color: var(--accent-rust-bright);
   }
 
   .pager-link--muted {

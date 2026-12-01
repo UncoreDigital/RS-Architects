@@ -1,0 +1,754 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DatumMark from '../../components/shared/DatumMark.astro';
+import { FAQ_CATEGORIES } from '../../data/faqData';
+import { buildContactHref } from '../../lib/contactLink';
+
+const faqContactHref = buildContactHref({
+  projectType: 'Conceptual',
+  subject: 'Studio FAQ Enquiry',
+  message:
+    'Hello RS Architects, I still have a few questions after reviewing the studio FAQ and would like to discuss my project.',
+});
+---
+
+<BaseLayout
+  title="FAQ | RS Architects"
+  description="Interactive architectural index answering common questions about RS Architects services, residential and commercial projects, design stages, and enquiries."
+  headerTheme="light"
+>
+  <!-- Drafting Archive Hero -->
+  <section class="faq-hero drafting-grid">
+    <div class="container faq-hero__inner">
+      <div class="faq-hero__top-bar">
+        <p class="eyebrow">
+          <span>Specification Index</span>
+        </p>
+        <div class="faq-ruler" aria-hidden="true">
+          <span>0M</span>
+          <span class="faq-ruler__ticks"></span>
+          <span>5M</span>
+          <span class="faq-ruler__ticks"></span>
+          <span>10M</span>
+        </div>
+      </div>
+
+      <div class="faq-hero__grid">
+        <h1 class="faq-hero__title">
+          Architectural <em>reference</em> &amp; practice notes.
+        </h1>
+        <p class="faq-hero__lead">
+          Browse the studio index by drawing sheet below. Select a category to reveal its questions, then open any entry
+          to inspect its specification note.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Blueprint Archive Console -->
+  <section class="faq-workspace section-pad" aria-label="Interactive FAQ Specification Index">
+    <div class="container">
+      <div class="faq-console" data-faq-console>
+        <!-- Left: Sheet Directory Tabs -->
+        <aside class="faq-index" aria-label="FAQ Categories">
+          <div class="faq-index__header">
+            <DatumMark size={13} accent />
+            <span>Drawing Sheet Directory</span>
+          </div>
+
+          <div class="faq-tabs" role="tablist" aria-label="FAQ Specification Categories">
+            {FAQ_CATEGORIES.map((category, idx) => {
+              const isSelected = idx === 0;
+              return (
+                <button
+                  type="button"
+                  role="tab"
+                  id={`faq-tab-${category.id}`}
+                  aria-selected={isSelected ? 'true' : 'false'}
+                  aria-controls={`faq-panel-${category.id}`}
+                  tabindex={isSelected ? 0 : -1}
+                  class:list={['faq-tab', { 'is-active': isSelected }]}
+                  data-faq-tab={category.id}
+                >
+                  <div class="faq-tab__top">
+                    <span class="faq-tab__num">{category.number}</span>
+                    <span class="faq-tab__ref">{category.sheetRef}</span>
+                    <span class="faq-tab__count">{String(category.items.length).padStart(2, '0')}</span>
+                  </div>
+                  <span class="faq-tab__title">{category.title}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div class="faq-index__footnote">
+            <span>KEYBOARD</span>
+            <span>Use Left / Right / Up / Down arrows to switch sheets</span>
+          </div>
+        </aside>
+
+        <!-- Right: Active Architectural Specification Sheet -->
+        <div class="faq-sheet-frame">
+          <span class="sheet-corner sheet-corner--tl" aria-hidden="true"></span>
+          <span class="sheet-corner sheet-corner--tr" aria-hidden="true"></span>
+          <span class="sheet-corner sheet-corner--bl" aria-hidden="true"></span>
+          <span class="sheet-corner sheet-corner--br" aria-hidden="true"></span>
+
+          {FAQ_CATEGORIES.map((category, catIdx) => {
+            const isSheetActive = catIdx === 0;
+            return (
+              <div
+                role="tabpanel"
+                id={`faq-panel-${category.id}`}
+                aria-labelledby={`faq-tab-${category.id}`}
+                hidden={!isSheetActive}
+                class="faq-sheet"
+                data-faq-panel={category.id}
+              >
+                <header class="faq-sheet__header">
+                  <div class="faq-sheet__coords">
+                    <span>{category.sheetRef}</span>
+                    <span class="faq-sheet__dot" aria-hidden="true">&middot;</span>
+                    <span>{category.coordinates}</span>
+                  </div>
+                  <h2 class="faq-sheet__title">{category.title}</h2>
+                  <p class="faq-sheet__desc">{category.shortDesc}</p>
+                </header>
+
+                <div class="faq-spec-list">
+                  {category.items.map((item, itemIdx) => {
+                    const isOpen = isSheetActive && itemIdx === 0;
+                    return (
+                      <article
+                        class:list={['spec-item', { 'is-open': isOpen }]}
+                        data-faq-item
+                        data-faq-item-cat={category.id}
+                      >
+                        <h3 class="spec-item__heading">
+                          <button
+                            type="button"
+                            id={`faq-trigger-${item.id}`}
+                            class="spec-item__trigger"
+                            aria-expanded={isOpen ? 'true' : 'false'}
+                            aria-controls={`faq-answer-${item.id}`}
+                            data-faq-trigger
+                          >
+                            <span class="spec-item__code">{item.code}</span>
+                            <span class="spec-item__question">{item.question}</span>
+                            <span class="spec-item__symbol" aria-hidden="true">
+                              <span></span>
+                              <span></span>
+                            </span>
+                          </button>
+                        </h3>
+
+                        <div
+                          id={`faq-answer-${item.id}`}
+                          role="region"
+                          aria-labelledby={`faq-trigger-${item.id}`}
+                          class="spec-item__panel"
+                          hidden={!isOpen}
+                          data-faq-answer
+                        >
+                          <div class="spec-item__inner">
+                            <span class="spec-item__note-label">{item.detailNote}</span>
+                            <p class="spec-item__answer">{item.answer}</p>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Closing Studio Dialogue CTA -->
+  <section class="faq-closing drafting-grid--dark">
+    <div class="container faq-closing__inner">
+      <div class="faq-closing__copy">
+        <p class="eyebrow eyebrow--light">
+          <span>Direct Consultation</span>
+        </p>
+        <h2 class="section-heading faq-closing__title">Still have questions?</h2>
+        <p class="faq-closing__sub">Let’s discuss your project.</p>
+      </div>
+
+      <div class="faq-closing__action">
+        <a href={faqContactHref} class="btn-editorial btn-editorial--rust">
+          <span>Contact RS Architects</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const consoleEl = document.querySelector('[data-faq-console]');
+  if (consoleEl) {
+    const tabs = Array.from(consoleEl.querySelectorAll('[data-faq-tab]')) as HTMLButtonElement[];
+    const panels = Array.from(consoleEl.querySelectorAll('[data-faq-panel]')) as HTMLElement[];
+    const items = Array.from(consoleEl.querySelectorAll('[data-faq-item]')) as HTMLElement[];
+
+    const closeAllItems = () => {
+      items.forEach((item) => {
+        const trigger = item.querySelector('[data-faq-trigger]') as HTMLButtonElement | null;
+        const answer = item.querySelector('[data-faq-answer]') as HTMLElement | null;
+        item.classList.remove('is-open');
+        trigger?.setAttribute('aria-expanded', 'false');
+        answer?.setAttribute('hidden', '');
+      });
+    };
+
+    const openItem = (item: HTMLElement) => {
+      closeAllItems();
+      const trigger = item.querySelector('[data-faq-trigger]') as HTMLButtonElement | null;
+      const answer = item.querySelector('[data-faq-answer]') as HTMLElement | null;
+      item.classList.add('is-open');
+      trigger?.setAttribute('aria-expanded', 'true');
+      answer?.removeAttribute('hidden');
+    };
+
+    const activateCategory = (catId: string, focusTab = false) => {
+      tabs.forEach((tab) => {
+        const isMatch = tab.dataset.faqTab === catId;
+        tab.classList.toggle('is-active', isMatch);
+        tab.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+        tab.setAttribute('tabindex', isMatch ? '0' : '-1');
+        if (isMatch && focusTab) {
+          tab.focus();
+        }
+      });
+
+      panels.forEach((panel) => {
+        const isMatch = panel.dataset.faqPanel === catId;
+        if (isMatch) {
+          panel.removeAttribute('hidden');
+        } else {
+          panel.setAttribute('hidden', '');
+        }
+      });
+
+      const firstItem = items.find((item) => item.dataset.faqItemCat === catId);
+      if (firstItem) {
+        openItem(firstItem);
+      } else {
+        closeAllItems();
+      }
+    };
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => {
+        const catId = tab.dataset.faqTab;
+        if (catId) activateCategory(catId);
+      });
+
+      tab.addEventListener('keydown', (event) => {
+        let nextIdx = -1;
+        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+          nextIdx = (idx + 1) % tabs.length;
+        } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+          nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        } else if (event.key === 'Home') {
+          nextIdx = 0;
+        } else if (event.key === 'End') {
+          nextIdx = tabs.length - 1;
+        }
+
+        if (nextIdx >= 0) {
+          event.preventDefault();
+          const targetCat = tabs[nextIdx]?.dataset.faqTab;
+          if (targetCat) activateCategory(targetCat, true);
+        }
+      });
+    });
+
+    items.forEach((item) => {
+      const trigger = item.querySelector('[data-faq-trigger]') as HTMLButtonElement | null;
+      trigger?.addEventListener('click', () => {
+        const isCurrentlyOpen = item.classList.contains('is-open');
+        if (isCurrentlyOpen) {
+          closeAllItems();
+        } else {
+          openItem(item);
+        }
+      });
+    });
+  }
+</script>
+
+<style>
+  .faq-hero {
+    background-color: var(--surface-parchment);
+    background-image: var(--canvas-bg);
+    background-size: 640px auto;
+    padding-top: calc(var(--header-height) + clamp(2rem, 4.5vw, 3.5rem));
+    padding-bottom: clamp(2rem, 4vw, 3rem);
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .faq-hero__inner {
+    display: grid;
+    gap: 1.4rem;
+  }
+
+  .faq-hero__top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .faq-ruler {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.14em;
+    color: var(--ink-muted);
+  }
+
+  .faq-ruler__ticks {
+    display: inline-block;
+    width: 44px;
+    height: 6px;
+    border-bottom: 1px solid var(--rule-hairline-strong);
+    background-image: repeating-linear-gradient(
+      to right,
+      var(--rule-hairline-strong) 0,
+      var(--rule-hairline-strong) 1px,
+      transparent 1px,
+      transparent 9px
+    );
+  }
+
+  .faq-hero__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    align-items: end;
+  }
+
+  .faq-hero__title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(2.35rem, 5vw, 4.35rem);
+    line-height: 1.03;
+    letter-spacing: -0.025em;
+    max-width: 17ch;
+  }
+
+  .faq-hero__title em {
+    font-style: italic;
+  }
+
+  .faq-hero__lead {
+    font-size: var(--text-lead);
+    line-height: 1.55;
+    color: var(--ink-secondary);
+    max-width: 34rem;
+  }
+
+  /* Interactive Blueprint Workspace */
+  .faq-workspace {
+    background-color: var(--surface-plaster);
+    background-image: var(--canvas-bg-plaster);
+    background-size: 640px auto;
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .faq-console {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(1.5rem, 3.5vw, 2.5rem);
+    align-items: start;
+  }
+
+  .faq-index {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .faq-index__header {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--rule-hairline-strong);
+  }
+
+  .faq-tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 0.55rem;
+  }
+
+  .faq-tab {
+    position: relative;
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.85rem 1rem;
+    text-align: left;
+    background-color: var(--surface-card);
+    border: 1px solid var(--rule-hairline-strong);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-architectural),
+      border-color var(--duration-fast) var(--ease-architectural),
+      transform var(--duration-fast) var(--ease-architectural);
+  }
+
+  .faq-tab::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background-color: var(--accent-rust);
+    transform: scaleY(0);
+    transition: transform var(--duration-fast) var(--ease-architectural);
+  }
+
+  .faq-tab:hover {
+    border-color: var(--accent-rust);
+  }
+
+  .faq-tab.is-active {
+    background-color: var(--surface-parchment);
+    border-color: var(--accent-rust);
+  }
+
+  .faq-tab.is-active::before {
+    transform: scaleY(1);
+  }
+
+  .faq-tab__top {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .faq-tab__num {
+    color: var(--accent-rust);
+    font-weight: 500;
+  }
+
+  .faq-tab__ref {
+    color: var(--ink-muted);
+  }
+
+  .faq-tab__count {
+    margin-left: auto;
+    color: var(--ink-muted);
+  }
+
+  .faq-tab__title {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 1.25rem;
+    line-height: 1.15;
+    color: var(--ink-primary);
+  }
+
+  .faq-index__footnote {
+    display: none;
+    gap: 0.25rem;
+    padding-top: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: var(--ink-muted);
+  }
+
+  /* Technical Sheet Frame */
+  .faq-sheet-frame {
+    position: relative;
+    padding: clamp(1.35rem, 3.25vw, 2.5rem);
+    background-color: var(--surface-card);
+    border: 1px solid var(--rule-hairline-strong);
+    box-shadow: inset 0 0 0 6px transparent;
+  }
+
+  .sheet-corner {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+  }
+
+  .sheet-corner--tl {
+    top: 10px;
+    left: 10px;
+    border-top: 1.5px solid var(--accent-rust);
+    border-left: 1.5px solid var(--accent-rust);
+  }
+
+  .sheet-corner--tr {
+    top: 10px;
+    right: 10px;
+    border-top: 1.5px solid var(--accent-rust);
+    border-right: 1.5px solid var(--accent-rust);
+  }
+
+  .sheet-corner--bl {
+    bottom: 10px;
+    left: 10px;
+    border-bottom: 1.5px solid var(--accent-rust);
+    border-left: 1.5px solid var(--accent-rust);
+  }
+
+  .sheet-corner--br {
+    bottom: 10px;
+    right: 10px;
+    border-bottom: 1.5px solid var(--accent-rust);
+    border-right: 1.5px solid var(--accent-rust);
+  }
+
+  .faq-sheet[hidden] {
+    display: none;
+  }
+
+  .faq-sheet__header {
+    display: grid;
+    gap: 0.5rem;
+    padding-bottom: 1.25rem;
+    margin-bottom: 0.5rem;
+    border-bottom: 1.5px solid rgba(200, 90, 23, 0.35);
+  }
+
+  .faq-sheet__coords {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+  }
+
+  .faq-sheet__dot {
+    color: var(--ink-muted);
+  }
+
+  .faq-sheet__title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(1.75rem, 2.8vw, 2.5rem);
+    line-height: 1.08;
+    color: var(--ink-primary);
+  }
+
+  .faq-sheet__desc {
+    font-size: var(--text-small);
+    color: var(--ink-secondary);
+  }
+
+  /* Specification Query Items */
+  .faq-spec-list {
+    display: grid;
+  }
+
+  .spec-item {
+    border-bottom: 1px solid var(--rule-hairline);
+    transition: border-color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .spec-item.is-open {
+    border-bottom-color: rgba(200, 90, 23, 0.45);
+  }
+
+  .spec-item__heading {
+    margin: 0;
+  }
+
+  .spec-item__trigger {
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: start;
+    gap: 0.85rem 1.1rem;
+    padding-block: 1.15rem;
+    background: none;
+    border: 0;
+    text-align: left;
+    cursor: pointer;
+    color: var(--ink-primary);
+  }
+
+  .spec-item__code {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    color: var(--accent-rust);
+    padding-top: 0.32rem;
+    font-weight: 500;
+  }
+
+  .spec-item__question {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: clamp(1.18rem, 1.8vw, 1.45rem);
+    line-height: 1.25;
+    transition: color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .spec-item__trigger:hover .spec-item__question,
+  .spec-item.is-open .spec-item__question {
+    color: var(--accent-rust);
+  }
+
+  .spec-item__symbol {
+    position: relative;
+    width: 16px;
+    height: 16px;
+    margin-top: 0.38rem;
+    flex-shrink: 0;
+  }
+
+  .spec-item__symbol span {
+    position: absolute;
+    background-color: var(--accent-rust);
+    transition: transform var(--duration-fast) var(--ease-architectural), opacity var(--duration-fast);
+  }
+
+  .spec-item__symbol span:first-child {
+    top: 7px;
+    left: 2px;
+    right: 2px;
+    height: 1.5px;
+  }
+
+  .spec-item__symbol span:last-child {
+    left: 7px;
+    top: 2px;
+    bottom: 2px;
+    width: 1.5px;
+  }
+
+  .spec-item.is-open .spec-item__symbol span:last-child {
+    transform: rotate(90deg);
+    opacity: 0;
+  }
+
+  .spec-item__panel[hidden] {
+    display: none;
+  }
+
+  .spec-item__inner {
+    padding: 0 0 1.35rem 2.75rem;
+    display: grid;
+    gap: 0.45rem;
+    border-left: 1px dashed rgba(200, 90, 23, 0.35);
+    margin-left: 0.95rem;
+    animation: specReveal var(--duration-fast) var(--ease-architectural);
+  }
+
+  @keyframes specReveal {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .spec-item__note-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .spec-item__answer {
+    font-size: 0.96rem;
+    line-height: 1.7;
+    color: var(--ink-secondary);
+    max-width: 62ch;
+  }
+
+  /* Bottom Contact Callout */
+  .faq-closing {
+    background-color: var(--dark-surface-charcoal);
+    color: var(--ink-ivory);
+    padding-block: clamp(2.75rem, 5vw, 4.25rem);
+  }
+
+  .faq-closing__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.75rem;
+  }
+
+  .faq-closing__copy {
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .faq-closing__title {
+    margin-top: 0.45rem;
+    color: var(--ink-ivory);
+  }
+
+  .faq-closing__sub {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+    color: var(--ink-ivory-muted);
+  }
+
+  @media (max-width: 560px) {
+    .spec-item__inner {
+      padding-left: 1rem;
+      margin-left: 0.35rem;
+    }
+  }
+
+  @media (min-width: 960px) {
+    .faq-hero__grid {
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 3rem;
+    }
+
+    .faq-console {
+      grid-template-columns: 0.34fr 0.66fr;
+      gap: 2.5rem;
+    }
+
+    .faq-index {
+      position: sticky;
+      top: calc(var(--header-height) + 1.5rem);
+    }
+
+    .faq-tabs {
+      grid-template-columns: 1fr;
+    }
+
+    .faq-index__footnote {
+      display: grid;
+    }
+  }
+</style>

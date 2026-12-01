@@ -1,0 +1,449 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import NewsletterForm from '../../components/shared/NewsletterForm.astro';
+import { JOURNAL_ARTICLES, JOURNAL_CATEGORIES } from '../../data/journalArticles';
+
+const initialCategoryParam = Astro.url.searchParams.get('category');
+const categories = JOURNAL_CATEGORIES.filter(
+  (cat) => cat === 'All' || JOURNAL_ARTICLES.some((article) => article.category === cat)
+);
+const initialCategory =
+  initialCategoryParam && categories.includes(initialCategoryParam as (typeof categories)[number])
+    ? initialCategoryParam
+    : 'All';
+---
+
+<BaseLayout
+  title="Journal | RS Architects"
+  description="Essays and studio notes from RS Architects exploring daylight, material honesty, passive climate design, and architectural process."
+  headerTheme="light"
+>
+  <!-- Magazine Masthead Hero -->
+  <section class="journal-hero drafting-grid">
+    <div class="container journal-hero__inner">
+      <div class="journal-hero__masthead">
+        <p class="eyebrow">
+          <span>Studio Journal</span>
+        </p>
+        <span class="journal-hero__issue">{JOURNAL_ARTICLES.length} Published Essays</span>
+      </div>
+
+      <div class="journal-hero__grid">
+        <h1 class="journal-hero__title">
+          Notes on <em>architecture,</em> daylight, and tactile craft.
+        </h1>
+        <p class="journal-hero__lead">
+          Essays and field observations from RS Architects examining how light, proportion, climate, and natural
+          materials shape quiet buildings over time.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sticky Topic Filters -->
+  <section class="journal-filters" aria-label="Filter essays by topic">
+    <div class="container journal-filters__inner">
+      <span class="journal-filters__label">Topics</span>
+      <div class="journal-filters__list" role="group" aria-label="Essay categories">
+        {categories.map((cat) => {
+          const count =
+            cat === 'All'
+              ? JOURNAL_ARTICLES.length
+              : JOURNAL_ARTICLES.filter((article) => article.category === cat).length;
+          const active = initialCategory === cat;
+          return (
+            <button
+              type="button"
+              class:list={['filter-btn', { 'is-active': active }]}
+              aria-pressed={active ? 'true' : 'false'}
+              data-journal-filter={cat}
+            >
+              <span>{cat}</span>
+              <span class="filter-btn__count">({count})</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <!-- Three-Column Editorial Architecture Blog Grid -->
+  <section class="journal-blog section-pad">
+    <div class="container">
+      <div class="journal-grid" data-journal-grid>
+        {JOURNAL_ARTICLES.map((article) => {
+          const visible = initialCategory === 'All' || article.category === initialCategory;
+          return (
+            <article
+              class="blog-entry card-zoom"
+              data-journal-card
+              data-category={article.category}
+              hidden={!visible}
+              data-reveal
+            >
+              <a href={`/journal/${article.slug}`} class="blog-entry__media card-zoom__media">
+                <img
+                  src={article.coverImage}
+                  alt={article.coverAlt}
+                  loading="lazy"
+                  decoding="async"
+                  class="blog-entry__img card-zoom__img"
+                />
+              </a>
+
+              <div class="blog-entry__body">
+                <div class="blog-entry__meta">
+                  <span class="blog-entry__cat">{article.category}</span>
+                  <span class="blog-entry__sep" aria-hidden="true">&middot;</span>
+                  <span class="blog-entry__read">{article.readingMinutes} min read</span>
+                </div>
+
+                <h2 class="blog-entry__title card-zoom__title">
+                  <a href={`/journal/${article.slug}`}>{article.title}</a>
+                </h2>
+
+                <p class="blog-entry__excerpt">{article.excerpt}</p>
+
+                <div class="blog-entry__footer">
+                  <time datetime={article.publishedAt} class="blog-entry__date">
+                    {article.publishedLabel}
+                  </time>
+                  <a href={`/journal/${article.slug}`} class="blog-entry__readmore">
+                    <span>Read Article</span>
+                    <span aria-hidden="true">&rarr;</span>
+                  </a>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <!-- Newsletter Subscription Band -->
+  <section id="newsletter" class="journal-newsletter">
+    <div class="container">
+      <NewsletterForm variant="editorial" />
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const filterButtons = document.querySelectorAll('[data-journal-filter]');
+  const cards = document.querySelectorAll('[data-journal-card]');
+
+  const applyFilter = (category: string) => {
+    cards.forEach((card) => {
+      const cat = card.getAttribute('data-category') || '';
+      const match = category === 'All' || cat === category;
+      if (match) {
+        card.removeAttribute('hidden');
+      } else {
+        card.setAttribute('hidden', '');
+      }
+    });
+
+    filterButtons.forEach((btn) => {
+      const match = btn.getAttribute('data-journal-filter') === category;
+      btn.classList.toggle('is-active', match);
+      btn.setAttribute('aria-pressed', match ? 'true' : 'false');
+    });
+
+    const url = new URL(window.location.href);
+    if (category === 'All') {
+      url.searchParams.delete('category');
+    } else {
+      url.searchParams.set('category', category);
+    }
+    window.history.replaceState({}, '', url);
+  };
+
+  filterButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyFilter(btn.getAttribute('data-journal-filter') || 'All');
+    });
+  });
+</script>
+
+<style>
+  .journal-hero {
+    background-color: var(--surface-parchment);
+    background-image: var(--canvas-bg);
+    background-size: 640px auto;
+    padding-top: calc(var(--header-height) + clamp(2rem, 4.5vw, 3.5rem));
+    padding-bottom: clamp(2rem, 4vw, 3rem);
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .journal-hero__inner {
+    display: grid;
+    gap: 1.35rem;
+  }
+
+  .journal-hero__masthead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .journal-hero__issue {
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .journal-hero__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    align-items: end;
+  }
+
+  .journal-hero__title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(2.35rem, 5vw, 4.4rem);
+    line-height: 1.03;
+    letter-spacing: -0.025em;
+    max-width: 17ch;
+  }
+
+  .journal-hero__title em {
+    font-style: italic;
+  }
+
+  .journal-hero__lead {
+    font-size: var(--text-lead);
+    line-height: 1.55;
+    color: var(--ink-secondary);
+    max-width: 34rem;
+  }
+
+  /* Filter Bar */
+  .journal-filters {
+    background-color: var(--surface-parchment);
+    background-image: var(--canvas-bg);
+    background-size: 640px auto;
+    border-bottom: 1px solid rgba(200, 90, 23, 0.3);
+    position: sticky;
+    top: var(--header-height);
+    z-index: 40;
+  }
+
+  .journal-filters__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    padding-block: 0.85rem;
+  }
+
+  .journal-filters__label {
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .journal-filters__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--rule-hairline-strong);
+    background-color: transparent;
+    color: var(--ink-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-architectural),
+      border-color var(--duration-fast) var(--ease-architectural),
+      color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .filter-btn__count {
+    opacity: 0.65;
+  }
+
+  .filter-btn:hover {
+    border-color: var(--accent-rust);
+    color: var(--ink-primary);
+  }
+
+  .filter-btn.is-active {
+    background-color: var(--accent-rust);
+    border-color: var(--accent-rust);
+    color: var(--ink-ivory);
+  }
+
+  /* Three-Column Architecture Magazine Grid */
+  .journal-blog {
+    background-color: var(--surface-parchment);
+    background-image: var(--canvas-bg);
+    background-size: 640px auto;
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .journal-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(2rem, 3.5vw, 2.75rem) clamp(1.5rem, 2.5vw, 2rem);
+  }
+
+  .blog-entry {
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid var(--rule-hairline);
+    padding-bottom: 1.5rem;
+  }
+
+  .blog-entry[hidden] {
+    display: none;
+  }
+
+  .blog-entry__media {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background-color: var(--surface-stone);
+    border: 1px solid var(--rule-hairline-strong);
+    transition: border-color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .blog-entry__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .blog-entry__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding-top: 1.05rem;
+    flex: 1;
+  }
+
+  .blog-entry__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .blog-entry__cat {
+    color: var(--accent-rust);
+    font-weight: 500;
+  }
+
+  .blog-entry__sep {
+    color: var(--ink-muted);
+  }
+
+  .blog-entry__read {
+    color: var(--ink-muted);
+  }
+
+  .blog-entry__title {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: clamp(1.38rem, 1.85vw, 1.72rem);
+    line-height: 1.18;
+    color: var(--ink-primary);
+    letter-spacing: -0.01em;
+  }
+
+  .blog-entry__title a {
+    display: block;
+  }
+
+  .blog-entry__excerpt {
+    font-size: 0.92rem;
+    color: var(--ink-secondary);
+    line-height: 1.62;
+  }
+
+  .blog-entry__footer {
+    margin-top: auto;
+    padding-top: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .blog-entry__date {
+    color: var(--ink-muted);
+  }
+
+  .blog-entry__readmore {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--accent-rust);
+    font-weight: 500;
+    transition: color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .blog-entry__readmore:hover {
+    color: var(--accent-terracotta);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .blog-entry:hover .blog-entry__media,
+    .blog-entry:focus-within .blog-entry__media {
+      border-color: var(--accent-rust);
+    }
+  }
+
+  /* Newsletter Band */
+  .journal-newsletter {
+    background-color: var(--surface-plaster);
+    background-image: var(--canvas-bg-plaster);
+    background-size: 640px auto;
+    padding-block: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  /* Tablet: 2 columns */
+  @media (min-width: 640px) {
+    .journal-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Desktop: 3 columns strictly */
+  @media (min-width: 1024px) {
+    .journal-hero__grid {
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 3rem;
+    }
+
+    .journal-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

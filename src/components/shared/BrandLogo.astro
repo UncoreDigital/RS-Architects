@@ -46,13 +46,18 @@ const { variant = 'transparent', height = 46, class: className = '' } = Astro.pr
     display: block;
   }
 
-  /* Adaptive header mode: whiteLogo on dark hero, original logo on light/scrolled header */
+  /* Adaptive mode: whiteLogo on dark hero OR whenever html[data-theme="dark"] is active */
+  .brand-logo--adaptive .brand-logo__img--white {
+    display: none;
+  }
+
+  :global(html[data-theme='dark']) .brand-logo--adaptive .brand-logo__img--dark,
   :global(.site-header--dark-hero:not(.is-scrolled)) .brand-logo--adaptive .brand-logo__img--dark {
     display: none;
   }
 
-  :global(.site-header--light) .brand-logo--adaptive .brand-logo__img--white,
-  :global(.site-header.is-scrolled) .brand-logo--adaptive .brand-logo__img--white {
-    display: none;
+  :global(html[data-theme='dark']) .brand-logo--adaptive .brand-logo__img--white,
+  :global(.site-header--dark-hero:not(.is-scrolled)) .brand-logo--adaptive .brand-logo__img--white {
+    display: block;
   }
 </style>

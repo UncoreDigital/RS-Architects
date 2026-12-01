@@ -63,7 +63,6 @@ const commissionSteps = [
               <dd>{STUDIO_INFO.contact.hours}</dd>
             </div>
             <div>
-              <dt>Map Pin (Temporary Demo Location)</dt>
               <dd>
                 <p>{STUDIO_INFO.location.shortAddress}</p>
                 <a
@@ -127,6 +126,7 @@ const commissionSteps = [
           formId="contact-page-enquiry-form"
           showExtendedFields={true}
           surface="plaster"
+          readQueryPrefill={true}
         />
       </div>
     </div>
@@ -163,8 +163,8 @@ const commissionSteps = [
     background-image: var(--canvas-bg);
     background-size: 640px auto;
     background-repeat: repeat;
-    padding-top: calc(var(--header-height) + clamp(3rem, 6vw, 5.5rem));
-    padding-bottom: clamp(3rem, 5vw, 4.5rem);
+    padding-top: calc(var(--header-height) + clamp(2rem, 4.5vw, 3.5rem));
+    padding-bottom: clamp(2rem, 4vw, 3rem);
     border-bottom: 1px solid var(--rule-hairline);
   }
 
@@ -344,10 +344,10 @@ const commissionSteps = [
   }
 
   .process-card {
-    background-color: var(--surface-parchment);
+    background-color: var(--surface-card);
     border: 1px solid var(--rule-hairline-strong);
     border-top: 2px solid var(--accent-rust);
-    padding: 2rem;
+    padding: 1.5rem;
     display: grid;
     gap: 0.85rem;
     align-content: start;

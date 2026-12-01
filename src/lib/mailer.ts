@@ -86,9 +86,9 @@ export async function sendEnquiryEmails(payload: EnquiryEmailPayload): Promise<E
       from: cfg.mailFrom,
       to: cfg.studioEmail,
       replyTo: payload.email,
-      subject: `New Architectural Enquiry — ${payload.name} (${payload.projectType || 'General'})`,
+      subject: `New Architectural Enquiry: ${payload.name} (${payload.projectType || 'General'})`,
       text: [
-        'RS ARCHITECTS — NEW PROJECT ENQUIRY',
+        'RS ARCHITECTS: NEW PROJECT ENQUIRY',
         `Submitted: ${payload.submittedAtIso}`,
         `Name: ${payload.name}`,
         `Email: ${payload.email}`,
@@ -122,7 +122,7 @@ export async function sendEnquiryEmails(payload: EnquiryEmailPayload): Promise<E
     await transporter.sendMail({
       from: cfg.mailFrom,
       to: payload.email,
-      subject: 'RS Architects — We have received your enquiry',
+      subject: 'RS Architects, We have received your enquiry',
       text: [
         `Dear ${payload.name},`,
         '',
@@ -140,7 +140,7 @@ export async function sendEnquiryEmails(payload: EnquiryEmailPayload): Promise<E
           <p style="font-family: monospace; font-size: 11px; letter-spacing: 0.14em; color: #C85A17; margin: 0 0 8px;">RS ARCHITECTS // ACKNOWLEDGEMENT</p>
           <h2 style="margin: 0 0 14px; font-weight: 400;">Thank you, ${safeName}.</h2>
           <p style="font-family: sans-serif; font-size: 14px; line-height: 1.6; color: #3A3632;">
-            We have received your architectural enquiry (${safeType}${payload.location ? ` — ${safeLocation}` : ''}) and will respond after reviewing your brief.
+            We have received your architectural enquiry (${safeType}${payload.location ? `, ${safeLocation}` : ''}) and will respond after reviewing your brief.
           </p>
           <p style="font-family: sans-serif; font-size: 13px; color: #5A544E; margin-top: 20px;">
             RS Architects

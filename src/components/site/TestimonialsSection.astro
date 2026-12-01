@@ -1,30 +1,54 @@
 ---
 interface JournalSpread {
-  drawingType: 'plan' | 'section';
+  folio: string;
+  scale: string;
+  drawingType: 'plan' | 'section' | 'elevation' | 'detail';
   drawingCaption: string;
   label: string;
   quote: string;
   attribution: string;
-  showCta?: boolean;
 }
 
 const journalSpreads: JournalSpread[] = [
   {
+    folio: 'FOL. 01',
+    scale: 'SCALE 1:100',
     drawingType: 'plan',
-    drawingCaption: 'Courtyard Plan Study',
-    label: 'Temporary Sample Entry',
+    drawingCaption: 'Fig. 01 / Courtyard Floor Plan & Solar Axis',
+    label: 'Demonstration Sample · Residential',
     quote:
-      'Space reserved for a verified client testimonial. Real feedback from homeowners and project partners will be shared here as built work is published.',
+      'Space reserved for a verified homeowner review. When published projects receive client reflections, this layout pairs spatial plans with how natural light and courtyard rooms feel day to day.',
     attribution: 'Sample Entry (Not a Verified Client Review)',
   },
   {
+    folio: 'FOL. 02',
+    scale: 'SCALE 1:50',
     drawingType: 'section',
-    drawingCaption: 'Pavilion Section Study',
-    label: 'Client Stories',
+    drawingCaption: 'Fig. 02 / Longitudinal Section & Roof Overhang',
+    label: 'Demonstration Sample · Commercial',
     quote:
-      'Every project is shaped by close conversation with the people who will live and work inside it. Verified client reflections will appear here soon.',
-    attribution: 'RS Architects Studio Journal',
-    showCta: true,
+      'Reserved studio monograph entry for a workplace or cultural partner reflection, showing how structural rhythm, acoustic warmth, and shaded daylight support focused daily work.',
+    attribution: 'Sample Entry (Not a Verified Client Review)',
+  },
+  {
+    folio: 'FOL. 03',
+    scale: 'SCALE 1:100',
+    drawingType: 'elevation',
+    drawingCaption: 'Fig. 03 / South Elevation & Fenestration Grid',
+    label: 'Demonstration Sample · Interior',
+    quote:
+      'Reserved sample slot for an interior design client reflection, highlighting lime plaster finishes, warm timber joinery, and quiet proportions calibrated for calm everyday living.',
+    attribution: 'Sample Entry (Not a Verified Client Review)',
+  },
+  {
+    folio: 'FOL. 04',
+    scale: 'SCALE 1:20',
+    drawingType: 'detail',
+    drawingCaption: 'Fig. 04 / Wall Aperture & Threshold Detail',
+    label: 'Demonstration Sample · Renovation',
+    quote:
+      'Every project begins with careful conversation with the people who will inhabit the space. Verified renovation stories and homeowner notes will be published here once confirmed.',
+    attribution: 'RS Architects Studio Archive (Sample Layout)',
   },
 ];
 ---
@@ -41,11 +65,11 @@ const journalSpreads: JournalSpread[] = [
         </h2>
       </div>
       <p class="testimonials__sub">
-        Turn the pages to preview how client stories live alongside our architectural drawings.
+        Turn the spreads of this studio monograph to preview how architectural drawings pair with sample client reflection layouts.
       </p>
     </div>
 
-    <!-- Fixed-Size Interactive Open Book -->
+    <!-- Fixed-Size Interactive Open Architecture Monograph -->
     <div
       class="book-stage"
       data-book
@@ -71,45 +95,49 @@ const journalSpreads: JournalSpread[] = [
         </div>
       </div>
 
+      <!-- Compact Grouped Book Navigation -->
       <div class="book-controls">
-        <button
-          type="button"
-          class="book-btn"
-          data-book-prev
-          aria-label="Previous page"
-          disabled
-        >
-          <span aria-hidden="true">&larr;</span>
-          <span>Previous</span>
-        </button>
+        <div class="book-nav-cluster">
+          <button
+            type="button"
+            class="book-btn"
+            data-book-prev
+            aria-label="Previous spread"
+            disabled
+          >
+            <span aria-hidden="true">&larr;</span>
+            <span>Previous</span>
+          </button>
 
-        <div class="book-controls__center">
-          <span class="book-counter" data-book-counter aria-live="polite">01 / 02</span>
-          <div class="book-dots" role="tablist" aria-label="Select journal page">
-            {journalSpreads.map((_, idx) => (
-              <button
-                type="button"
-                role="tab"
-                class:list={['book-dot', { 'is-active': idx === 0 }]}
-                aria-selected={idx === 0 ? 'true' : 'false'}
-                aria-label={`Open page ${idx + 1}`}
-                data-book-dot={idx}
-              >
-                <span>{String(idx + 1).padStart(2, '0')}</span>
-              </button>
-            ))}
-          </div>
+          <span class="book-counter" data-book-counter aria-live="polite">
+            01 / {String(journalSpreads.length).padStart(2, '0')}
+          </span>
+
+          <button
+            type="button"
+            class="book-btn"
+            data-book-next
+            aria-label="Next spread"
+          >
+            <span>Next</span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
         </div>
 
-        <button
-          type="button"
-          class="book-btn"
-          data-book-next
-          aria-label="Next page"
-        >
-          <span>Next</span>
-          <span aria-hidden="true">&rarr;</span>
-        </button>
+        <div class="book-dots" role="tablist" aria-label="Select journal spread">
+          {journalSpreads.map((spread, idx) => (
+            <button
+              type="button"
+              role="tab"
+              class:list={['book-dot', { 'is-active': idx === 0 }]}
+              aria-selected={idx === 0 ? 'true' : 'false'}
+              aria-label={`Open ${spread.folio}`}
+              data-book-dot={idx}
+            >
+              <span>{String(idx + 1).padStart(2, '0')}</span>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   </div>
@@ -117,12 +145,13 @@ const journalSpreads: JournalSpread[] = [
 
 <script>
   interface Spread {
-    drawingType: 'plan' | 'section';
+    folio: string;
+    scale: string;
+    drawingType: 'plan' | 'section' | 'elevation' | 'detail';
     drawingCaption: string;
     label: string;
     quote: string;
     attribution: string;
-    showCta?: boolean;
   }
 
   const bookRoot = document.querySelector('[data-book]') as HTMLElement | null;
@@ -147,83 +176,152 @@ const journalSpreads: JournalSpread[] = [
     const getDrawingSvg = (type: Spread['drawingType']) => {
       if (type === 'plan') {
         return `
-          <svg viewBox="0 0 360 320" fill="none" aria-hidden="true">
-            <!-- Outer boundary & wall thickness -->
-            <rect x="44" y="42" width="272" height="218" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.48"/>
-            <rect x="52" y="50" width="256" height="202" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.22"/>
-            <!-- Interior courtyard -->
-            <rect x="122" y="100" width="118" height="96" stroke="#c85a17" stroke-width="1.1" stroke-opacity="0.68"/>
-            <line x1="122" y1="100" x2="240" y2="196" stroke="#c85a17" stroke-width="0.6" stroke-opacity="0.28" stroke-dasharray="4 4"/>
-            <line x1="240" y1="100" x2="122" y2="196" stroke="#c85a17" stroke-width="0.6" stroke-opacity="0.28" stroke-dasharray="4 4"/>
-            <!-- Partition & threshold lines -->
-            <line x1="122" y1="50" x2="122" y2="100" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.38"/>
-            <line x1="240" y1="196" x2="240" y2="252" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.38"/>
-            <line x1="52" y1="148" x2="122" y2="148" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.32"/>
-            <!-- Door swing arc -->
-            <path d="M122 222 A24 24 0 0 1 146 246" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.35" stroke-dasharray="2 2"/>
-            <!-- Dimension lines -->
-            <line x1="44" y1="26" x2="316" y2="26" stroke="currentColor" stroke-width="0.65" stroke-opacity="0.32"/>
-            <line x1="44" y1="21" x2="44" y2="31" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.4"/>
-            <line x1="316" y1="21" x2="316" y2="31" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.4"/>
-            <!-- North orientation mark -->
-            <g transform="translate(296, 286)">
-              <circle cx="0" cy="0" r="14" stroke="currentColor" stroke-width="0.75" stroke-opacity="0.38"/>
-              <path d="M0 -10 L4 6 L0 2 L-4 6 Z" fill="#c85a17" fill-opacity="0.75"/>
+          <svg viewBox="0 0 380 300" fill="none" aria-hidden="true">
+            <!-- Coordinate border ticks -->
+            <rect x="28" y="24" width="324" height="252" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.2"/>
+            <line x1="28" y1="74" x2="34" y2="74" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.35"/>
+            <line x1="28" y1="150" x2="34" y2="150" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.35"/>
+            <line x1="28" y1="226" x2="34" y2="226" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.35"/>
+            <!-- Outer wall perimeter -->
+            <rect x="58" y="48" width="264" height="196" stroke="currentColor" stroke-width="1.3" stroke-opacity="0.55"/>
+            <rect x="66" y="56" width="248" height="180" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.25"/>
+            <!-- Shaded interior courtyard -->
+            <rect x="134" y="98" width="112" height="90" stroke="#c85a17" stroke-width="1.1" stroke-opacity="0.75" fill="#c85a17" fill-opacity="0.06"/>
+            <line x1="134" y1="98" x2="246" y2="188" stroke="#c85a17" stroke-width="0.6" stroke-opacity="0.32" stroke-dasharray="4 4"/>
+            <line x1="246" y1="98" x2="134" y2="188" stroke="#c85a17" stroke-width="0.6" stroke-opacity="0.32" stroke-dasharray="4 4"/>
+            <!-- Partitions & stair treads -->
+            <line x1="134" y1="56" x2="134" y2="98" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.4"/>
+            <line x1="246" y1="188" x2="246" y2="236" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.4"/>
+            <line x1="66" y1="146" x2="134" y2="146" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.35"/>
+            <path d="M262 72H306M262 80H306M262 88H306M262 96H306" stroke="currentColor" stroke-width="0.65" stroke-opacity="0.38"/>
+            <!-- Door swing -->
+            <path d="M134 212 A22 22 0 0 1 156 234" stroke="#c85a17" stroke-width="0.75" stroke-opacity="0.55" stroke-dasharray="2 2"/>
+            <!-- Dimension line & ticks -->
+            <line x1="58" y1="36" x2="322" y2="36" stroke="currentColor" stroke-width="0.65" stroke-opacity="0.38"/>
+            <line x1="55" y1="39" x2="61" y2="33" stroke="#c85a17" stroke-width="0.9" stroke-opacity="0.7"/>
+            <line x1="319" y1="39" x2="325" y2="33" stroke="#c85a17" stroke-width="0.9" stroke-opacity="0.7"/>
+            <text x="172" y="32" fill="currentColor" fill-opacity="0.55" font-family="monospace" font-size="8">12.40 M</text>
+            <!-- North compass mark -->
+            <g transform="translate(326, 256)">
+              <circle cx="0" cy="0" r="12" stroke="currentColor" stroke-width="0.75" stroke-opacity="0.4"/>
+              <path d="M0 -8 L3.5 5 L0 1.5 L-3.5 5 Z" fill="#c85a17" fill-opacity="0.8"/>
             </g>
           </svg>
         `;
       }
 
+      if (type === 'section') {
+        return `
+          <svg viewBox="0 0 380 300" fill="none" aria-hidden="true">
+            <rect x="28" y="24" width="324" height="252" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.2"/>
+            <!-- Ground datum -->
+            <line x1="40" y1="224" x2="340" y2="224" stroke="currentColor" stroke-width="1.25" stroke-opacity="0.55"/>
+            <line x1="40" y1="231" x2="340" y2="231" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.24" stroke-dasharray="4 4"/>
+            <!-- Stepped roof slab & vertical walls -->
+            <rect x="54" y="96" width="272" height="15" stroke="currentColor" stroke-width="1.15" stroke-opacity="0.58" fill="#c85a17" fill-opacity="0.09"/>
+            <rect x="86" y="111" width="15" height="113" stroke="currentColor" stroke-width="0.95" stroke-opacity="0.48"/>
+            <rect x="234" y="111" width="16" height="113" stroke="currentColor" stroke-width="0.95" stroke-opacity="0.48"/>
+            <rect x="122" y="136" width="92" height="88" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.38"/>
+            <!-- Section elevation markers -->
+            <line x1="44" y1="96" x2="44" y2="224" stroke="currentColor" stroke-width="0.65" stroke-opacity="0.35"/>
+            <text x="48" y="88" fill="currentColor" fill-opacity="0.55" font-family="monospace" font-size="7.5">EL +3.60</text>
+            <text x="48" y="244" fill="currentColor" fill-opacity="0.55" font-family="monospace" font-size="7.5">DATUM +0.00</text>
+            <!-- Solar altitude axis -->
+            <line x1="306" y1="50" x2="154" y2="224" stroke="#c85a17" stroke-width="0.95" stroke-opacity="0.65" stroke-dasharray="4 4"/>
+            <circle cx="306" cy="50" r="10" stroke="#c85a17" stroke-width="0.95" stroke-opacity="0.72"/>
+          </svg>
+        `;
+      }
+
+      if (type === 'elevation') {
+        return `
+          <svg viewBox="0 0 380 300" fill="none" aria-hidden="true">
+            <rect x="28" y="24" width="324" height="252" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.2"/>
+            <!-- Elevation datum horizontal bands -->
+            <line x1="42" y1="216" x2="338" y2="216" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.55"/>
+            <rect x="64" y="86" width="252" height="130" stroke="currentColor" stroke-width="1.1" stroke-opacity="0.48"/>
+            <!-- Window bays & louvers -->
+            <rect x="82" y="106" width="66" height="90" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.42" fill="#c85a17" fill-opacity="0.06"/>
+            <rect x="164" y="106" width="66" height="90" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.42" fill="#c85a17" fill-opacity="0.06"/>
+            <rect x="246" y="106" width="52" height="110" stroke="#c85a17" stroke-width="1" stroke-opacity="0.65"/>
+            <!-- Vertical structural rhythm axes -->
+            <line x1="115" y1="62" x2="115" y2="236" stroke="#c85a17" stroke-width="0.65" stroke-opacity="0.45" stroke-dasharray="3 3"/>
+            <line x1="197" y1="62" x2="197" y2="236" stroke="#c85a17" stroke-width="0.65" stroke-opacity="0.45" stroke-dasharray="3 3"/>
+            <circle cx="115" cy="54" r="7" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.45"/>
+            <text x="112" y="57" fill="currentColor" fill-opacity="0.65" font-family="monospace" font-size="7.5">A</text>
+            <circle cx="197" cy="54" r="7" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.45"/>
+            <text x="194" y="57" fill="currentColor" fill-opacity="0.65" font-family="monospace" font-size="7.5">B</text>
+          </svg>
+        `;
+      }
+
       return `
-        <svg viewBox="0 0 360 320" fill="none" aria-hidden="true">
-          <!-- Ground datum -->
-          <line x1="26" y1="234" x2="334" y2="234" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.5"/>
-          <line x1="26" y1="240" x2="334" y2="240" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.22" stroke-dasharray="4 4"/>
-          <!-- Cantilever roof slab & structure -->
-          <rect x="46" y="106" width="268" height="16" stroke="currentColor" stroke-width="1.15" stroke-opacity="0.52" fill="#c85a17" fill-opacity="0.09"/>
-          <rect x="78" y="122" width="16" height="112" stroke="currentColor" stroke-width="0.95" stroke-opacity="0.42"/>
-          <rect x="228" y="122" width="18" height="112" stroke="currentColor" stroke-width="0.95" stroke-opacity="0.42"/>
-          <rect x="114" y="142" width="96" height="92" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.35"/>
-          <!-- Solar angle & courtyard light line -->
-          <line x1="292" y1="54" x2="146" y2="234" stroke="#c85a17" stroke-width="0.9" stroke-opacity="0.6" stroke-dasharray="4 4"/>
-          <circle cx="292" cy="54" r="12" stroke="#c85a17" stroke-width="0.9" stroke-opacity="0.65"/>
-          <!-- Alignment corner mark -->
-          <path d="M36 62V46H52" stroke="#c85a17" stroke-width="1" stroke-opacity="0.65"/>
+        <svg viewBox="0 0 380 300" fill="none" aria-hidden="true">
+          <rect x="28" y="24" width="324" height="252" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.2"/>
+          <!-- Wall & slab junction detail -->
+          <rect x="76" y="64" width="44" height="172" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.58" fill="currentColor" fill-opacity="0.05"/>
+          <path d="M120 112H292V144H120" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.58" fill="#c85a17" fill-opacity="0.08"/>
+          <!-- Recessed steel shadow gap -->
+          <rect x="120" y="144" width="24" height="14" stroke="#c85a17" stroke-width="1" stroke-opacity="0.75"/>
+          <line x1="132" y1="158" x2="132" y2="236" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.45"/>
+          <!-- Annotation leader line -->
+          <circle cx="132" cy="151" r="18" stroke="#c85a17" stroke-width="0.8" stroke-opacity="0.6" stroke-dasharray="3 3"/>
+          <line x1="148" y1="164" x2="218" y2="196" stroke="#c85a17" stroke-width="0.85" stroke-opacity="0.7"/>
+          <line x1="218" y1="196" x2="296" y2="196" stroke="#c85a17" stroke-width="0.85" stroke-opacity="0.7"/>
+          <text x="220" y="191" fill="currentColor" fill-opacity="0.65" font-family="monospace" font-size="7.5">DRIP PROFILE 1:20</text>
         </svg>
       `;
     };
 
     const renderLeftPageHtml = (s: Spread) => `
       <div class="page-sheet page-sheet--left">
+        <span class="page-reg page-reg--tl" aria-hidden="true"></span>
+        <span class="page-reg page-reg--bl" aria-hidden="true"></span>
+
+        <div class="page-sheet__top">
+          <span class="page-folio-tag">${s.folio}</span>
+          <span class="page-scale-tag">${s.scale}</span>
+        </div>
+
         <div class="page-artwork">
           ${getDrawingSvg(s.drawingType)}
         </div>
+
         <div class="page-sheet__footer">
           <span class="page-drawing-caption">${s.drawingCaption}</span>
-          <span class="page-corner-accent" aria-hidden="true"></span>
+          <div class="page-scale-bar" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
         </div>
       </div>
     `;
 
-    const renderRightPageHtml = (s: Spread) => `
+    const renderRightPageHtml = (s: Spread, idx: number) => `
       <div class="page-sheet page-sheet--right">
+        <span class="page-reg page-reg--tr" aria-hidden="true"></span>
+        <span class="page-reg page-reg--br" aria-hidden="true"></span>
+        <div class="page-right-drafting-margin" aria-hidden="true"></div>
+
         <div class="page-sheet__top">
           <span class="page-label">${s.label}</span>
+          <span class="page-num-tag">${String(idx + 1).padStart(2, '0')} / ${String(spreads.length).padStart(2, '0')}</span>
         </div>
 
         <div class="page-right-body">
-          <span class="page-quote-mark" aria-hidden="true">&ldquo;</span>
-          <blockquote class="page-quote">${s.quote}</blockquote>
+          <blockquote class="page-quote">
+            <span class="page-quote-open" aria-hidden="true">&ldquo;</span>${s.quote}<span class="page-quote-close" aria-hidden="true">&rdquo;</span>
+          </blockquote>
+
           <div class="page-attribution">
             <span class="page-patron">${s.attribution}</span>
-            ${s.showCta ? '<a href="/contact" class="page-cta-link">Get in Touch &rarr;</a>' : ''}
           </div>
         </div>
 
         <div class="page-sheet__footer page-sheet__footer--right">
-          <svg width="64" height="20" viewBox="0 0 64 20" fill="none" aria-hidden="true">
-            <line x1="0" y1="14" x2="54" y2="14" stroke="#141312" stroke-opacity="0.22" stroke-dasharray="3 3"/>
-            <path d="M54 6V14H46" stroke="#c85a17" stroke-width="1.2" stroke-opacity="0.7"/>
+          <span class="page-datum-note">RS ARCHIVE SPECIMEN</span>
+          <svg width="56" height="16" viewBox="0 0 56 16" fill="none" aria-hidden="true">
+            <line x1="0" y1="11" x2="48" y2="11" stroke="#141312" stroke-opacity="0.24" stroke-dasharray="3 3"/>
+            <path d="M48 4V11H41" stroke="#c85a17" stroke-width="1.1" stroke-opacity="0.72"/>
           </svg>
         </div>
       </div>
@@ -243,7 +341,7 @@ const journalSpreads: JournalSpread[] = [
     const renderStaticSpread = (idx: number) => {
       const s = spreads[idx];
       baseLeft.innerHTML = renderLeftPageHtml(s);
-      baseRight.innerHTML = renderRightPageHtml(s);
+      baseRight.innerHTML = renderRightPageHtml(s, idx);
       syncControls(idx);
     };
 
@@ -273,28 +371,28 @@ const journalSpreads: JournalSpread[] = [
 
       if (mobile) {
         if (direction === 'next') {
-          baseRight.innerHTML = renderRightPageHtml(next);
-          flipFront.innerHTML = renderRightPageHtml(current);
+          baseRight.innerHTML = renderRightPageHtml(next, targetIndex);
+          flipFront.innerHTML = renderRightPageHtml(current, currentIndex);
           flipBack.innerHTML = '';
           flipper.classList.add('is-mobile-flip', 'is-turning-next');
         } else {
-          baseRight.innerHTML = renderRightPageHtml(current);
-          flipFront.innerHTML = renderRightPageHtml(next);
+          baseRight.innerHTML = renderRightPageHtml(current, currentIndex);
+          flipFront.innerHTML = renderRightPageHtml(next, targetIndex);
           flipBack.innerHTML = '';
           flipper.classList.add('is-mobile-flip', 'is-turning-prev');
         }
       } else {
         if (direction === 'next') {
           baseLeft.innerHTML = renderLeftPageHtml(current);
-          baseRight.innerHTML = renderRightPageHtml(next);
-          flipFront.innerHTML = renderRightPageHtml(current);
+          baseRight.innerHTML = renderRightPageHtml(next, targetIndex);
+          flipFront.innerHTML = renderRightPageHtml(current, currentIndex);
           flipBack.innerHTML = renderLeftPageHtml(next);
           flipper.classList.add('is-turning-next');
         } else {
           baseLeft.innerHTML = renderLeftPageHtml(next);
-          baseRight.innerHTML = renderRightPageHtml(current);
+          baseRight.innerHTML = renderRightPageHtml(current, currentIndex);
           flipFront.innerHTML = renderLeftPageHtml(current);
-          flipBack.innerHTML = renderRightPageHtml(next);
+          flipBack.innerHTML = renderRightPageHtml(next, targetIndex);
           flipper.classList.add('is-turning-prev');
         }
       }
@@ -355,7 +453,7 @@ const journalSpreads: JournalSpread[] = [
 
 <style>
   .testimonials {
-    background-color: var(--surface-charcoal);
+    background-color: var(--dark-surface-charcoal);
     color: var(--ink-ivory);
     border-bottom: 1px solid var(--rule-hairline-light);
     overflow-x: clip;
@@ -367,47 +465,48 @@ const journalSpreads: JournalSpread[] = [
     align-items: flex-end;
     justify-content: space-between;
     gap: 1.5rem;
-    padding-bottom: 2.25rem;
+    padding-bottom: 1.85rem;
     border-bottom: 1px solid var(--rule-hairline-light);
-    margin-bottom: clamp(2.5rem, 5vw, 4rem);
+    margin-bottom: clamp(2rem, 4.5vw, 3.25rem);
   }
 
   .testimonials__heading {
-    margin-top: 0.9rem;
+    margin-top: 0.75rem;
   }
 
   .testimonials__sub {
-    max-width: 30rem;
+    max-width: 32rem;
     font-size: var(--text-small);
     color: var(--ink-ivory-muted);
   }
 
   .book-stage {
     width: 100%;
-    max-width: 1040px;
+    max-width: 1060px;
     margin-inline: auto;
     display: grid;
-    gap: 2rem;
+    gap: 1.75rem;
     outline: none;
   }
 
-  /* Physical Book Cover / Binding Frame */
+  /* Physical Hardcover Book Binding Frame */
   .book-binding {
     position: relative;
     width: 100%;
-    padding: 10px 12px 14px;
-    background: linear-gradient(180deg, #2b2724 0%, #1d1a18 100%);
-    border: 1px solid rgba(200, 90, 23, 0.35);
+    padding: 12px 14px 16px;
+    background: linear-gradient(180deg, #2b2724 0%, #191715 100%);
+    border: 1px solid rgba(200, 90, 23, 0.42);
     box-shadow:
-      0 32px 64px -20px rgba(0, 0, 0, 0.72),
-      0 12px 24px -10px rgba(0, 0, 0, 0.55);
+      0 34px 68px -20px rgba(0, 0, 0, 0.78),
+      0 14px 28px -10px rgba(0, 0, 0, 0.58),
+      inset 0 1px 0 rgba(243, 239, 234, 0.08);
   }
 
   .book-stack {
     position: absolute;
-    top: 14px;
-    bottom: 18px;
-    width: 8px;
+    top: 15px;
+    bottom: 19px;
+    width: 10px;
     pointer-events: none;
     z-index: 1;
   }
@@ -416,10 +515,10 @@ const journalSpreads: JournalSpread[] = [
     left: 4px;
     background: repeating-linear-gradient(
       to right,
-      #cfc5bc 0px,
-      #cfc5bc 1px,
-      #ebe4d8 1px,
-      #ebe4d8 2.5px
+      #c6bcb1 0px,
+      #c6bcb1 1px,
+      #ece5d9 1px,
+      #ece5d9 2.5px
     );
   }
 
@@ -427,32 +526,32 @@ const journalSpreads: JournalSpread[] = [
     right: 4px;
     background: repeating-linear-gradient(
       to left,
-      #cfc5bc 0px,
-      #cfc5bc 1px,
-      #ebe4d8 1px,
-      #ebe4d8 2.5px
+      #c6bcb1 0px,
+      #c6bcb1 1px,
+      #ece5d9 1px,
+      #ece5d9 2.5px
     );
   }
 
-  /* Strict Fixed Height Prevents Book Resizing During Turns */
+  /* Fixed Spread Height Prevents Resizing During Turns */
   .book-spread {
     position: relative;
     z-index: 2;
     width: 100%;
-    height: 390px;
+    height: 410px;
     display: grid;
     grid-template-columns: 1fr;
     perspective: 2200px;
     transform-style: preserve-3d;
     background-color: #f4efe6;
-    box-shadow: 0 4px 0 #dcd4c6, 0 8px 0 #cbc1b1;
+    box-shadow: 0 4px 0 #ddd5c7, 0 8px 0 #cbc1b0;
   }
 
   .book-page {
     position: relative;
     height: 100%;
     width: 100%;
-    color: var(--ink-primary);
+    color: #141312;
     overflow: hidden;
   }
 
@@ -467,22 +566,109 @@ const journalSpreads: JournalSpread[] = [
   :global(.page-sheet) {
     height: 100%;
     width: 100%;
-    padding: clamp(1.35rem, 3vw, 2.5rem);
+    padding: clamp(1.35rem, 2.8vw, 2.35rem);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     position: relative;
     background-color: #f5f0e7;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.045'/%3E%3C/svg%3E");
+    background-image:
+      linear-gradient(to bottom, rgba(20, 19, 18, 0.03) 1px, transparent 1px),
+      url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.045'/%3E%3C/svg%3E");
+    background-size: 100% 28px, auto;
   }
 
   :global(.page-sheet--left) {
-    background: linear-gradient(to right, #f5f0e7 0%, #f5f0e7 84%, #e5dccd 97%, #d4c9b7 100%);
-    border-right: 1px solid rgba(20, 19, 18, 0.12);
+    background: linear-gradient(to right, #f5f0e7 0%, #f5f0e7 83%, #e5dccd 96%, #cfc3b0 100%);
+    border-right: 1px solid rgba(20, 19, 18, 0.14);
   }
 
   :global(.page-sheet--right) {
-    background: linear-gradient(to left, #f5f0e7 0%, #f5f0e7 84%, #e5dccd 97%, #d4c9b7 100%);
+    background: linear-gradient(to left, #f5f0e7 0%, #f5f0e7 83%, #e5dccd 96%, #cfc3b0 100%);
+  }
+
+  /* Subtle Corner Registration Crosshairs */
+  :global(.page-reg) {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+    border-color: rgba(200, 90, 23, 0.45);
+    border-style: solid;
+    border-width: 0;
+  }
+
+  :global(.page-reg--tl) {
+    top: 12px;
+    left: 12px;
+    border-top-width: 1px;
+    border-left-width: 1px;
+  }
+
+  :global(.page-reg--bl) {
+    bottom: 12px;
+    left: 12px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+  }
+
+  :global(.page-reg--tr) {
+    top: 12px;
+    right: 12px;
+    border-top-width: 1px;
+    border-right-width: 1px;
+  }
+
+  :global(.page-reg--br) {
+    bottom: 12px;
+    right: 12px;
+    border-bottom-width: 1px;
+    border-right-width: 1px;
+  }
+
+  /* Subtle Architectural Drafting Margin on Right Page (Never competes with quote) */
+  :global(.page-right-drafting-margin) {
+    position: absolute;
+    top: 52px;
+    bottom: 52px;
+    right: 16px;
+    width: 8px;
+    pointer-events: none;
+    border-right: 1px solid rgba(20, 19, 18, 0.08);
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(20, 19, 18, 0.12) 0px,
+      rgba(20, 19, 18, 0.12) 1px,
+      transparent 1px,
+      transparent 14px
+    );
+  }
+
+  :global(.page-sheet__top) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid rgba(20, 19, 18, 0.1);
+  }
+
+  :global(.page-folio-tag),
+  :global(.page-label) {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+    font-weight: 500;
+  }
+
+  :global(.page-scale-tag),
+  :global(.page-num-tag) {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    color: #6b645d;
   }
 
   :global(.page-artwork) {
@@ -491,51 +677,47 @@ const journalSpreads: JournalSpread[] = [
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    padding-block: 0.5rem;
+    padding-block: 0.4rem;
   }
 
   :global(.page-artwork svg) {
     width: 100%;
-    max-width: 340px;
+    max-width: 350px;
     height: auto;
     max-height: 100%;
     color: #3a3632;
-  }
-
-  :global(.page-sheet__top) {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  :global(.page-label) {
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--accent-rust);
-    font-weight: 500;
   }
 
   :global(.page-right-body) {
     display: grid;
     gap: 1.15rem;
     margin-block: auto;
-  }
-
-  :global(.page-quote-mark) {
-    font-family: var(--font-serif);
-    font-size: 3.25rem;
-    line-height: 0.6;
-    color: var(--accent-rust);
+    padding-right: 1rem;
   }
 
   :global(.page-quote) {
     font-family: var(--font-serif);
-    font-size: clamp(1.22rem, 1.9vw, 1.65rem);
-    line-height: 1.42;
-    color: var(--ink-primary);
+    font-size: clamp(1.16rem, 1.8vw, 1.54rem);
+    line-height: 1.46;
+    color: #141312;
     margin: 0;
+  }
+
+  :global(.page-quote-open),
+  :global(.page-quote-close) {
+    font-family: var(--font-serif);
+    font-size: 1.45em;
+    line-height: 0;
+    color: var(--accent-rust);
+    vertical-align: -0.06em;
+  }
+
+  :global(.page-quote-open) {
+    margin-right: 0.14em;
+  }
+
+  :global(.page-quote-close) {
+    margin-left: 0.12em;
   }
 
   :global(.page-attribution) {
@@ -544,50 +726,47 @@ const journalSpreads: JournalSpread[] = [
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    padding-top: 1rem;
+    padding-top: 0.85rem;
     border-top: 1px solid rgba(200, 90, 23, 0.35);
   }
 
   :global(.page-patron) {
-    font-size: 0.875rem;
+    font-size: 0.84rem;
     font-weight: 500;
-    color: var(--ink-secondary);
-  }
-
-  :global(.page-cta-link) {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--accent-rust);
-    border-bottom: 1px solid var(--accent-rust);
-    padding-bottom: 0.15rem;
+    color: #3a3632;
   }
 
   :global(.page-sheet__footer) {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-top: 0.5rem;
+    gap: 0.75rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid rgba(20, 19, 18, 0.1);
   }
 
-  :global(.page-sheet__footer--right) {
-    justify-content: flex-end;
-  }
-
-  :global(.page-drawing-caption) {
+  :global(.page-drawing-caption),
+  :global(.page-datum-note) {
     font-family: var(--font-mono);
-    font-size: 0.68rem;
-    letter-spacing: 0.12em;
+    font-size: 0.64rem;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--ink-muted);
+    color: #5a544e;
   }
 
-  :global(.page-corner-accent) {
-    width: 16px;
-    height: 16px;
-    border-right: 1.5px solid rgba(200, 90, 23, 0.55);
-    border-bottom: 1.5px solid rgba(200, 90, 23, 0.55);
+  :global(.page-scale-bar) {
+    display: inline-flex;
+    height: 4px;
+    border: 1px solid rgba(20, 19, 18, 0.35);
+  }
+
+  :global(.page-scale-bar span) {
+    width: 10px;
+    height: 100%;
+  }
+
+  :global(.page-scale-bar span:nth-child(odd)) {
+    background-color: rgba(20, 19, 18, 0.55);
   }
 
   /* 3D Page Flipper */
@@ -613,7 +792,7 @@ const journalSpreads: JournalSpread[] = [
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
     overflow: hidden;
-    color: var(--ink-primary);
+    color: #141312;
   }
 
   .book-flipper__face--back {
@@ -690,26 +869,36 @@ const journalSpreads: JournalSpread[] = [
     }
   }
 
-  /* Controls Bar */
+  /* Compact Grouped Navigation Controls */
   .book-controls {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 1.25rem;
+    justify-content: center;
+    gap: 0.9rem;
+  }
+
+  .book-nav-cluster {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    padding: 0.35rem;
+    border: 1px solid var(--rule-hairline-light);
+    background-color: rgba(31, 29, 27, 0.6);
   }
 
   .book-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.7rem;
-    padding: 0.7rem 1.35rem;
+    gap: 0.55rem;
+    padding: 0.58rem 1.05rem;
     background: transparent;
     border: 1px solid var(--accent-rust);
     color: var(--ink-ivory);
     font-family: var(--font-mono);
     font-size: var(--text-mono);
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     cursor: pointer;
     transition:
@@ -728,21 +917,19 @@ const journalSpreads: JournalSpread[] = [
     cursor: not-allowed;
   }
 
-  .book-controls__center {
-    display: flex;
-    align-items: center;
-    gap: 1.25rem;
-  }
-
   .book-counter {
     font-family: var(--font-mono);
-    font-size: var(--text-small);
+    font-size: 0.8rem;
     letter-spacing: 0.14em;
     color: var(--ink-ivory);
+    min-width: 4.5rem;
+    text-align: center;
   }
 
   .book-dots {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 0.45rem;
   }
 
@@ -750,10 +937,19 @@ const journalSpreads: JournalSpread[] = [
     background: transparent;
     border: 1px solid var(--rule-hairline-light);
     color: var(--ink-ivory-muted);
-    padding: 0.3rem 0.6rem;
+    padding: 0.3rem 0.62rem;
     font-family: var(--font-mono);
     font-size: 0.68rem;
     cursor: pointer;
+    transition:
+      border-color var(--duration-fast) var(--ease-architectural),
+      background-color var(--duration-fast) var(--ease-architectural),
+      color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .book-dot:hover {
+    border-color: var(--accent-rust);
+    color: var(--ink-ivory);
   }
 
   .book-dot.is-active {
@@ -765,7 +961,7 @@ const journalSpreads: JournalSpread[] = [
   @media (min-width: 720px) {
     .book-spread {
       grid-template-columns: 1fr 1fr;
-      height: 470px;
+      height: 485px;
     }
 
     .book-page--left {
@@ -778,18 +974,26 @@ const journalSpreads: JournalSpread[] = [
       top: 0;
       bottom: 0;
       left: 50%;
-      width: 26px;
+      width: 28px;
       transform: translateX(-50%);
       pointer-events: none;
       z-index: 6;
-      background: linear-gradient(
-        to right,
-        transparent 0%,
-        rgba(20, 19, 18, 0.08) 38%,
-        rgba(20, 19, 18, 0.24) 50%,
-        rgba(20, 19, 18, 0.08) 62%,
-        transparent 100%
-      );
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 24px,
+          rgba(20, 19, 18, 0.25) 24px,
+          rgba(20, 19, 18, 0.25) 29px
+        ) center / 2px 100% no-repeat,
+        linear-gradient(
+          to right,
+          transparent 0%,
+          rgba(20, 19, 18, 0.08) 38%,
+          rgba(20, 19, 18, 0.28) 50%,
+          rgba(20, 19, 18, 0.08) 62%,
+          transparent 100%
+        );
     }
 
     .book-flipper.is-turning-next {
@@ -805,11 +1009,17 @@ const journalSpreads: JournalSpread[] = [
       transform-origin: right center;
       animation: desktopTurnPrev 740ms cubic-bezier(0.35, 0.08, 0.2, 1) forwards;
     }
+
+    .book-controls {
+      flex-direction: row;
+      justify-content: center;
+      gap: 1.5rem;
+    }
   }
 
   @media (min-width: 1024px) {
     .book-spread {
-      height: 510px;
+      height: 520px;
     }
   }
 </style>

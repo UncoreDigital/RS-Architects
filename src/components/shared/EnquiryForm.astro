@@ -1,15 +1,38 @@
 ---
+import { normalizeEnquiryType } from '../../lib/contactLink';
+
 interface Props {
   formId?: string;
   showExtendedFields?: boolean;
   surface?: 'plaster' | 'parchment';
+  readQueryPrefill?: boolean;
 }
 
 const {
   formId = 'commission-enquiry-form',
   showExtendedFields = false,
   surface = 'plaster',
+  readQueryPrefill = false,
 } = Astro.props;
+
+function cleanPrefillParam(raw: string | null, maxLen: number): string {
+  if (!raw) return '';
+  return raw
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, maxLen);
+}
+
+const rawSubject = readQueryPrefill ? cleanPrefillParam(Astro.url.searchParams.get('subject'), 120) : '';
+const rawMessage = readQueryPrefill ? cleanPrefillParam(Astro.url.searchParams.get('message'), 1000) : '';
+const rawTypeParam = readQueryPrefill
+  ? cleanPrefillParam(Astro.url.searchParams.get('project_type') ?? Astro.url.searchParams.get('subject'), 80)
+  : '';
+
+const initialProjectType = normalizeEnquiryType(rawTypeParam) ?? 'Residential';
+const initialMessage =
+  rawMessage ||
+  (rawSubject ? `Hello RS Architects, I would like to enquire about ${rawSubject}.` : '');
 ---
 
 <div class:list={['enquiry-card', `enquiry-card--${surface}`]}>
@@ -17,7 +40,13 @@ const {
     <span class="enquiry-card__title">Project Enquiry</span>
   </div>
 
-  <form id={formId} class="enquiry-form" novalidate data-enquiry-form>
+  <form
+    id={formId}
+    class="enquiry-form"
+    novalidate
+    data-enquiry-form
+    data-query-prefill={readQueryPrefill ? 'true' : 'false'}
+  >
     <!-- Anti-spam honeypot field -->
     <div class="hp-field" aria-hidden="true">
       <label for={`${formId}-company`}>Company Website</label>
@@ -63,12 +92,12 @@ const {
       <div class="field">
         <label for={`${formId}-typology`}>Project Type</label>
         <select id={`${formId}-typology`} name="project_type">
-          <option value="Residential">Residential Home</option>
-          <option value="Luxury Residence">Custom Residence</option>
-          <option value="Commercial">Commercial / Office</option>
-          <option value="Interior">Interior Design</option>
-          <option value="Renovation">Renovation</option>
-          <option value="Conceptual">Early Study / Consultation</option>
+          <option value="Residential" selected={initialProjectType === 'Residential'}>Residential Home</option>
+          <option value="Luxury Residence" selected={initialProjectType === 'Luxury Residence'}>Custom Residence</option>
+          <option value="Commercial" selected={initialProjectType === 'Commercial'}>Commercial / Office</option>
+          <option value="Interior" selected={initialProjectType === 'Interior'}>Interior Design</option>
+          <option value="Renovation" selected={initialProjectType === 'Renovation'}>Renovation</option>
+          <option value="Conceptual" selected={initialProjectType === 'Conceptual'}>Early Study / Consultation</option>
         </select>
       </div>
 
@@ -121,7 +150,7 @@ const {
         minlength="10"
         maxlength="4000"
         placeholder="Share a few lines about your site, what you want to build, and when you plan to start..."
-      ></textarea>
+      >{initialMessage}</textarea>
     </div>
 
     <div class="enquiry-form__actions">
@@ -149,6 +178,48 @@ const {
     const statusEl = form.querySelector('[data-enquiry-status]') as HTMLElement | null;
     const submitBtn = form.querySelector('[data-enquiry-submit]') as HTMLButtonElement | null;
     const submitLabel = form.querySelector('[data-submit-label]') as HTMLElement | null;
+    const messageField = form.querySelector('textarea[name="message"]') as HTMLTextAreaElement | null;
+    const typeSelect = form.querySelector('select[name="project_type"]') as HTMLSelectElement | null;
+
+    if (messageField) {
+      messageField.addEventListener('input', () => {
+        messageField.dataset.userEdited = 'true';
+      });
+    }
+
+    if (typeSelect) {
+      typeSelect.addEventListener('change', () => {
+        typeSelect.dataset.userEdited = 'true';
+      });
+    }
+
+    // Safely apply URL query prefill on client if empty and untouched by visitor
+    if (form.dataset.queryPrefill === 'true') {
+      const cleanParam = (val: string | null, maxLen: number) =>
+        (val || '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, maxLen);
+
+      const params = new URLSearchParams(window.location.search);
+      const qMsg = cleanParam(params.get('message'), 1000);
+      const qSub = cleanParam(params.get('subject'), 120);
+      const qType = cleanParam(params.get('project_type') || params.get('subject'), 80);
+
+      if (messageField && !messageField.dataset.userEdited && messageField.value.trim() === '') {
+        const prefillText =
+          qMsg || (qSub ? `Hello RS Architects, I would like to enquire about ${qSub}.` : '');
+        if (prefillText) {
+          messageField.value = prefillText;
+        }
+      }
+
+      if (typeSelect && !typeSelect.dataset.userEdited && qType) {
+        const match = Array.from(typeSelect.options).find(
+          (opt) => opt.value.toLowerCase() === qType.toLowerCase()
+        );
+        if (match) {
+          typeSelect.value = match.value;
+        }
+      }
+    }
 
     let isSubmitting = false;
 

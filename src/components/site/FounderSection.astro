@@ -1,20 +1,25 @@
 ---
 import DatumMark from '../shared/DatumMark.astro';
 import MediaFrame from '../shared/MediaFrame.astro';
+
+interface Props {
+  topOffset?: boolean;
+}
+
+const { topOffset = false } = Astro.props;
 ---
 
-<section id="founder" class="founder section-pad">
+<section id="founder" class:list={['founder', 'section-pad', { 'founder--top-offset': topOffset }]}>
   <div class="container founder__layout">
     <!-- Left Visual Column -->
-    <div class="founder__visual-col" data-reveal>
+    <div class="founder__visual-col card-zoom" data-reveal>
       <div class="founder__frame-backdrop drafting-grid" aria-hidden="true"></div>
-      <div class="founder__visual-wrap">
+      <div class="founder__visual-wrap card-zoom__media">
         <MediaFrame
           src="/images/demo/founder-studio.jpg"
           alt="Architect sketching plans on a drafting table"
           ratio="4 / 5"
           tone="plaster"
-          caption="Studio drafting table (Demo Image)"
           isDemo={true}
         />
       </div>
@@ -82,6 +87,10 @@ import MediaFrame from '../shared/MediaFrame.astro';
     background-size: 640px auto;
     background-repeat: repeat;
     border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .founder--top-offset {
+    padding-top: calc(var(--header-height) + var(--section-space));
   }
 
   .founder__layout {

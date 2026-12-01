@@ -2,6 +2,13 @@
 import DatumMark from '../shared/DatumMark.astro';
 import MediaFrame from '../shared/MediaFrame.astro';
 import { getPublicProjects } from '../../lib/projects';
+import { buildContactHref } from '../../lib/contactLink';
+
+const portfolioContactHref = buildContactHref({
+  projectType: 'Conceptual',
+  subject: 'Portfolio Enquiry',
+  message: 'Hello RS Architects, I would like to learn more about your projects and discuss a new architectural brief.',
+});
 
 const { projects, error } = await getPublicProjects();
 const featuredPool = projects.filter((p) => p.isFeatured);
@@ -38,7 +45,7 @@ const cardRatios = ['4 / 5', '4 / 3', '4 / 5'] as const;
     {displayProjects.length === 0 ? (
       <div class="projects-quiet-note">
         <p>Featured projects are currently being prepared for publication.</p>
-        <a href="/contact" class="btn-editorial btn-editorial--rust">
+        <a href={portfolioContactHref} class="btn-editorial btn-editorial--rust">
           <span>Get in Touch</span>
           <span aria-hidden="true">&rarr;</span>
         </a>
@@ -47,8 +54,8 @@ const cardRatios = ['4 / 5', '4 / 3', '4 / 5'] as const;
       <>
         <!-- Lead Asymmetric Feature -->
         {leadProject && (
-          <article class="project-lead" data-reveal>
-            <a href={`/projects/${leadProject.slug}`} class="project-lead__media">
+          <article class="project-lead card-zoom" data-reveal>
+            <a href={`/projects/${leadProject.slug}`} class="project-lead__media card-zoom__media">
               <MediaFrame
                 src={leadProject.coverImageUrl}
                 alt={leadProject.coverAltText}
@@ -65,7 +72,7 @@ const cardRatios = ['4 / 5', '4 / 3', '4 / 5'] as const;
                 <span class="project-typology">{leadProject.category}</span>
               </div>
 
-              <h3 class="project-lead__title">
+              <h3 class="project-lead__title card-zoom__title">
                 <a href={`/projects/${leadProject.slug}`}>{leadProject.title}</a>
               </h3>
               <p class="project-lead__summary">{leadProject.shortDescription}</p>
@@ -93,8 +100,8 @@ const cardRatios = ['4 / 5', '4 / 3', '4 / 5'] as const;
         {secondaryProjects.length > 0 && (
           <div class="projects-grid">
             {secondaryProjects.map((project, idx) => (
-              <article class:list={['project-card', `project-card--offset-${idx}`]} data-reveal>
-                <a href={`/projects/${project.slug}`} class="project-card__media">
+              <article class:list={['project-card', 'card-zoom', `project-card--offset-${idx}`]} data-reveal>
+                <a href={`/projects/${project.slug}`} class="project-card__media card-zoom__media">
                   <MediaFrame
                     src={project.coverImageUrl}
                     alt={project.coverAltText}
@@ -111,7 +118,7 @@ const cardRatios = ['4 / 5', '4 / 3', '4 / 5'] as const;
                     <span class="project-typology">{project.category}</span>
                     <span class="project-year">{project.year}</span>
                   </div>
-                  <h3 class="project-card__title">
+                  <h3 class="project-card__title card-zoom__title">
                     <a href={`/projects/${project.slug}`}>{project.title}</a>
                   </h3>
                   <p class="project-card__summary">{project.shortDescription}</p>

@@ -2,6 +2,13 @@
 import DatumMark from '../shared/DatumMark.astro';
 import EnquiryForm from '../shared/EnquiryForm.astro';
 import { STUDIO_INFO } from '../../data/studioInfo';
+import { buildContactHref } from '../../lib/contactLink';
+
+const sectionContactHref = buildContactHref({
+  projectType: 'Conceptual',
+  subject: 'Consultation Enquiry',
+  message: 'Hello RS Architects, I would like to schedule an initial consultation regarding my site and project.',
+});
 ---
 
 <section id="contact" class="contact section-pad">
@@ -41,7 +48,7 @@ import { STUDIO_INFO } from '../../data/studioInfo';
       </div>
 
       <div class="contact__page-link">
-        <a href="/contact" class="link-rule">
+        <a href={sectionContactHref} class="link-rule">
           <DatumMark size={12} accent />
           <span>Get in Touch</span>
           <span aria-hidden="true">&rarr;</span>

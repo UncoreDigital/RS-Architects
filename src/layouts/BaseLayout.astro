@@ -11,7 +11,7 @@ interface Props {
 }
 
 const {
-  title = 'RS Architects — Architecture & Spatial Practice',
+  title = 'RS Architects | Architecture & Spatial Practice',
   description = 'Editorial architectural practice led by Roshan Shah. Material honesty, spatial proportion, and context-driven design.',
   headerTheme = 'light',
 } = Astro.props;
@@ -23,9 +23,25 @@ const {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="generator" content={Astro.generator} />
+    <script is:inline>
+      (function () {
+        try {
+          var saved = localStorage.getItem('rs-theme');
+          var theme =
+            saved === 'light' || saved === 'dark'
+              ? saved
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="icon" type="image/png" href="/images/rs-logo.png" />
+    <link rel="icon" type="image/png" href="/images/LOGO1.png" />
     <link rel="apple-touch-icon" href="/images/rs-logo.jpg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

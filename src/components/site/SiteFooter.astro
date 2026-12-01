@@ -1,8 +1,15 @@
 ---
 import BrandLogo from '../shared/BrandLogo.astro';
+import NewsletterForm from '../shared/NewsletterForm.astro';
 import { STUDIO_INFO } from '../../data/studioInfo';
+import { buildContactHref } from '../../lib/contactLink';
 
 const currentYear = new Date().getFullYear();
+const footerContactHref = buildContactHref({
+  projectType: 'Conceptual',
+  subject: 'Studio Enquiry',
+  message: 'Hello RS Architects, I would like to get in touch regarding a project or consultation.',
+});
 ---
 
 <footer class="site-footer">
@@ -18,7 +25,7 @@ const currentYear = new Date().getFullYear();
         </div>
       </a>
 
-      <a href="/contact" class="btn-editorial btn-editorial--rust">
+      <a href={footerContactHref} class="btn-editorial btn-editorial--rust">
         <span>Get in Touch</span>
         <span aria-hidden="true">&rarr;</span>
       </a>
@@ -30,8 +37,11 @@ const currentYear = new Date().getFullYear();
         <ul class="footer-col__list">
           <li><a href="/">Home</a></li>
           <li><a href="/projects">Projects</a></li>
+          <li><a href="/services">Services</a></li>
           <li><a href="/studio">Studio</a></li>
-          <li><a href="/contact">Get in Touch</a></li>
+          <li><a href="/journal">Journal</a></li>
+          <li><a href="/faq">FAQ</a></li>
+          <li><a href={footerContactHref}>Get in Touch</a></li>
         </ul>
       </div>
 
@@ -53,24 +63,33 @@ const currentYear = new Date().getFullYear();
 
       <div class="footer-col">
         <h2 class="footer-col__heading">Studio Hours</h2>
-        <p class="footer-col__hours">{STUDIO_INFO.contact.hours}</p>
-        <p class="footer-col__hours">{STUDIO_INFO.contact.emailNote}</p>
+        <div class="footer-col__hours-group">
+          <p class="footer-col__hours">{STUDIO_INFO.contact.hours}</p>
+          <p class="footer-col__hours">{STUDIO_INFO.contact.emailNote}</p>
+          <a href={footerContactHref} class="footer-contact-link">
+            <span>Contact Us</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--newsletter">
+        <NewsletterForm variant="footer" />
       </div>
     </div>
 
     <div class="site-footer__bottom">
       <p>&copy; {currentYear} {STUDIO_INFO.name}. All rights reserved.</p>
-      <p class="site-footer__note">Concept works shown for demonstration purposes.</p>
     </div>
   </div>
 </footer>
 
 <style>
   .site-footer {
-    background-color: var(--surface-charcoal);
+    background-color: var(--dark-surface-charcoal);
     color: var(--ink-ivory);
     border-top: 2px solid var(--accent-rust);
-    padding-block: clamp(3.5rem, 6vw, 5.5rem) 2.25rem;
+    padding-block: clamp(2.75rem, 4.5vw, 4rem) 1.75rem;
   }
 
   .site-footer__top {
@@ -79,7 +98,7 @@ const currentYear = new Date().getFullYear();
     align-items: center;
     justify-content: space-between;
     gap: 1.5rem;
-    padding-bottom: 2.25rem;
+    padding-bottom: 1.75rem;
     border-bottom: 1px solid var(--rule-hairline-light);
   }
 
@@ -104,10 +123,20 @@ const currentYear = new Date().getFullYear();
 
   .site-footer__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 2.5rem;
-    padding-block: 2.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 2rem;
+    padding-block: 2rem;
     border-bottom: 1px solid var(--rule-hairline-light);
+  }
+
+  .footer-col--newsletter {
+    grid-column: span 1;
+  }
+
+  @media (min-width: 1100px) {
+    .site-footer__grid {
+      grid-template-columns: 0.75fr 0.95fr 0.9fr 1.35fr;
+    }
   }
 
   .footer-col__heading {
@@ -151,9 +180,19 @@ const currentYear = new Date().getFullYear();
     color: var(--ink-ivory);
   }
 
-  .footer-map-link {
+  .footer-col__hours-group {
+    display: grid;
+    gap: 0.45rem;
+    justify-items: start;
+  }
+
+  .footer-map-link,
+  .footer-contact-link {
     justify-self: start;
-    margin-top: 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.35rem;
     font-family: var(--font-mono);
     font-size: var(--text-mono);
     letter-spacing: 0.1em;
@@ -161,9 +200,19 @@ const currentYear = new Date().getFullYear();
     color: var(--accent-rust);
     border-bottom: 1px solid var(--accent-rust);
     padding-bottom: 0.15rem;
+    transition:
+      color var(--duration-fast) var(--ease-architectural),
+      border-color var(--duration-fast) var(--ease-architectural);
   }
 
-  .footer-map-link:hover {
+  .footer-contact-link {
+    color: var(--ink-ivory);
+    border-bottom-color: var(--accent-rust);
+    margin-top: 0.5rem;
+  }
+
+  .footer-map-link:hover,
+  .footer-contact-link:hover {
     color: #ef8a4b;
     border-bottom-color: #ef8a4b;
   }

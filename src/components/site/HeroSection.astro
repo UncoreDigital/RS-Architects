@@ -1,5 +1,12 @@
 ---
 import DatumMark from '../shared/DatumMark.astro';
+import { buildContactHref } from '../../lib/contactLink';
+
+const heroContactHref = buildContactHref({
+  projectType: 'Conceptual',
+  subject: 'New Architectural Project',
+  message: 'Hello RS Architects, I would like to discuss a new architectural project with your studio.',
+});
 ---
 
 <section class="hero" aria-labelledby="hero-title">
@@ -60,7 +67,7 @@ import DatumMark from '../shared/DatumMark.astro';
             <span>View Projects</span>
             <span aria-hidden="true">&rarr;</span>
           </a>
-          <a href="/contact" class="btn-editorial btn-editorial--rust">
+          <a href={heroContactHref} class="btn-editorial btn-editorial--rust">
             <span>Get in Touch</span>
             <span aria-hidden="true">&rarr;</span>
           </a>

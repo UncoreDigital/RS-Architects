@@ -4,18 +4,27 @@
    ========================================================================== */
 
 :root {
+  color-scheme: light;
+
   /* Light Surfaces — Architectural Paper & Canvas Texture */
   --surface-parchment: #f3efea;
   --surface-plaster: #e7e1d8;
   --surface-stone: #cfc5bc;
   --surface-stone-muted: #b8aba2;
+  --surface-elevated: #faf8f5;
+  --surface-card: rgba(243, 239, 234, 0.86);
+  --surface-badge: rgba(243, 239, 234, 0.72);
+  --header-scrolled-bg: rgba(243, 239, 234, 0.94);
   --canvas-bg: linear-gradient(rgba(243, 239, 234, 0.68), rgba(243, 239, 234, 0.68)), url('/textures/canvas.jpg');
   --canvas-bg-plaster: linear-gradient(rgba(231, 225, 216, 0.74), rgba(231, 225, 216, 0.74)), url('/textures/canvas.jpg');
 
-  /* Dark Surfaces — Studio Slate & Charcoal Void */
+  /* Dark Surfaces — Studio Slate & Charcoal Void (also permanent dark zones) */
   --surface-charcoal: #141312;
   --surface-patina: #1f1d1b;
   --surface-patina-elevated: #272421;
+  --dark-surface-charcoal: #141312;
+  --dark-surface-patina: #1f1d1b;
+  --dark-surface-elevated: #272421;
 
   /* Ink & Typography */
   --ink-primary: #141312;
@@ -24,9 +33,10 @@
   --ink-ivory: #f3efea;
   --ink-ivory-muted: #b8aba2;
 
-  /* Selective Oxidised Accents (< 10% screen coverage) */
+  /* Selective Oxidised Accents */
   --accent-rust: #c85a17;
   --accent-terracotta: #9e410e;
+  --accent-rust-bright: #e67c3b;
   --accent-rust-soft: rgba(200, 90, 23, 0.14);
 
   /* Structural Hairlines & Drafting Rules */
@@ -34,6 +44,7 @@
   --rule-hairline-strong: rgba(20, 19, 18, 0.28);
   --rule-hairline-light: rgba(243, 239, 234, 0.15);
   --rule-hairline-light-strong: rgba(243, 239, 234, 0.3);
+  --grid-line-color: rgba(20, 19, 18, 0.075);
 
   /* Typography Families */
   --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
@@ -41,19 +52,20 @@
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Fluid Type Scale */
-  --text-hero: clamp(2.75rem, 6.2vw, 6rem);
-  --text-h2: clamp(2.1rem, 4.2vw, 3.75rem);
-  --text-h3: clamp(1.5rem, 2.5vw, 2.25rem);
-  --text-lead: clamp(1.125rem, 1.5vw, 1.375rem);
+  --text-hero: clamp(2.75rem, 6vw, 5.75rem);
+  --text-h2: clamp(2rem, 4vw, 3.5rem);
+  --text-h3: clamp(1.45rem, 2.3vw, 2.15rem);
+  --text-lead: clamp(1.0625rem, 1.4vw, 1.3rem);
   --text-body: 1rem;
   --text-small: 0.875rem;
   --text-mono: 0.75rem;
 
-  /* Spacing & Layout */
+  /* Spacing & Layout — Tighter Editorial Rhythm */
   --container-max: 1400px;
-  --gutter: clamp(1.25rem, 4vw, 3.5rem);
-  --section-space: clamp(5rem, 10vw, 9.5rem);
-  --header-height: 76px;
+  --gutter: clamp(1.15rem, 3.2vw, 2.75rem);
+  --section-space: clamp(3.5rem, 6.5vw, 5.75rem);
+  --section-space-tight: clamp(2.5rem, 4.5vw, 3.75rem);
+  --header-height: 78px;
 
   /* Architectural Geometry */
   --radius-sharp: 0px;
@@ -64,4 +76,34 @@
   --duration-fast: 240ms;
   --duration-medium: 520ms;
   --duration-slow: 850ms;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --surface-parchment: #141312;
+  --surface-plaster: #1c1a18;
+  --surface-stone: #272421;
+  --surface-stone-muted: #38332f;
+  --surface-elevated: #211e1b;
+  --surface-card: rgba(28, 26, 24, 0.92);
+  --surface-badge: rgba(20, 19, 18, 0.78);
+  --header-scrolled-bg: rgba(20, 19, 18, 0.94);
+
+  --canvas-bg: radial-gradient(circle at 18% 12%, rgba(200, 90, 23, 0.065), transparent 52%),
+    linear-gradient(180deg, #141312 0%, #181614 100%);
+  --canvas-bg-plaster: linear-gradient(180deg, #1c1a18 0%, #161412 100%);
+
+  --ink-primary: #f3efea;
+  --ink-secondary: #d7cec5;
+  --ink-muted: #aba096;
+
+  --accent-rust: #c85a17;
+  --accent-terracotta: #9e410e;
+  --accent-rust-bright: #e06b26;
+  --accent-rust-soft: rgba(200, 90, 23, 0.22);
+
+  --rule-hairline: rgba(243, 239, 234, 0.14);
+  --rule-hairline-strong: rgba(243, 239, 234, 0.28);
+  --grid-line-color: rgba(243, 239, 234, 0.045);
 }

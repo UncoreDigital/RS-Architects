@@ -54,6 +54,15 @@ export interface ContactEnquiryRow {
   created_at: string;
 }
 
+export type NewsletterStatus = 'subscribed' | 'unsubscribed';
+
+export interface NewsletterSubscriberRow {
+  id: string;
+  email: string;
+  status: NewsletterStatus;
+  created_at: string;
+}
+
 export interface PublicMediaItem {
   id: string;
   storagePath: string;

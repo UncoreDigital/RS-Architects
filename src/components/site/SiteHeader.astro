@@ -10,8 +10,12 @@ const { theme = 'light' } = Astro.props;
 const currentPath = Astro.url.pathname;
 
 const navLinks = [
+  { label: 'Home', href: '/' },
   { label: 'Projects', href: '/projects' },
+  { label: 'Services', href: '/services' },
   { label: 'Studio', href: '/studio' },
+  { label: 'Journal', href: '/journal' },
+  { label: 'FAQ', href: '/faq' },
 ];
 
 const isActiveRoute = (href: string) => {
@@ -25,7 +29,7 @@ const isContactActive = isActiveRoute('/contact');
 <header class:list={['site-header', `site-header--${theme}`]} data-header>
   <div class="container site-header__inner">
     <a href="/" class="brand" aria-label="RS Architects Home">
-      <BrandLogo variant="adaptive" height={46} />
+      <BrandLogo variant="adaptive" height={58} class="brand__logo" />
       <span class="brand__text">
         <span class="brand__name">RS Architects</span>
         <span class="brand__sub">Architecture Studio</span>
@@ -50,30 +54,114 @@ const isContactActive = isActiveRoute('/contact');
         })}
       </ul>
 
-      <a
-        href="/contact"
-        class:list={['header-cta', { 'is-active': isContactActive }]}
-        aria-current={isContactActive ? 'page' : undefined}
-      >
-        <DatumMark size={12} accent={!isContactActive} />
-        <span>Get in Touch</span>
-      </a>
+      <div class="desktop-nav__actions">
+        <button
+          type="button"
+          class="theme-toggle"
+          aria-label="Toggle dark mode"
+          aria-pressed="false"
+          data-theme-toggle
+          title="Switch light/dark mode"
+        >
+          <svg
+            class="theme-toggle__icon theme-toggle__icon--sun"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg
+            class="theme-toggle__icon theme-toggle__icon--moon"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span class="sr-only" data-theme-label>Dark mode</span>
+        </button>
+
+        <a
+          href="/contact"
+          class:list={['header-cta', { 'is-active': isContactActive }]}
+          aria-current={isContactActive ? 'page' : undefined}
+        >
+          <DatumMark size={12} accent={!isContactActive} />
+          <span>Get in Touch</span>
+        </a>
+      </div>
     </nav>
 
-    <button
-      type="button"
-      class="menu-toggle"
-      aria-label="Open navigation menu"
-      aria-expanded="false"
-      aria-controls="mobile-drawer"
-      data-menu-toggle
-    >
-      <span class="menu-toggle__label">Menu</span>
-      <span class="menu-toggle__bars" aria-hidden="true">
-        <span></span>
-        <span></span>
-      </span>
-    </button>
+    <div class="mobile-controls">
+      <button
+        type="button"
+        class="theme-toggle"
+        aria-label="Toggle dark mode"
+        aria-pressed="false"
+        data-theme-toggle
+        title="Switch light/dark mode"
+      >
+        <svg
+          class="theme-toggle__icon theme-toggle__icon--sun"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg
+          class="theme-toggle__icon theme-toggle__icon--moon"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <span class="sr-only" data-theme-label>Dark mode</span>
+      </button>
+
+      <button
+        type="button"
+        class="menu-toggle"
+        aria-label="Open navigation menu"
+        aria-expanded="false"
+        aria-controls="mobile-drawer"
+        data-menu-toggle
+      >
+        <span class="menu-toggle__label">Menu</span>
+        <span class="menu-toggle__bars" aria-hidden="true">
+          <span></span>
+          <span></span>
+        </span>
+      </button>
+    </div>
   </div>
 
   <!-- Mobile Navigation Drawer -->
@@ -81,7 +169,7 @@ const isContactActive = isActiveRoute('/contact');
     <div class="container mobile-drawer__inner">
       <div class="mobile-drawer__meta">
         <div class="mobile-drawer__brand">
-          <BrandLogo variant="white" height={40} />
+          <BrandLogo variant="white" height={44} />
           <span>RS Architects</span>
         </div>
         <button type="button" class="mobile-drawer__close" data-menu-close aria-label="Close navigation menu">
@@ -91,16 +179,6 @@ const isContactActive = isActiveRoute('/contact');
 
       <nav aria-label="Mobile navigation">
         <ul class="mobile-drawer__list">
-          <li>
-            <a
-              href="/"
-              class:list={['mobile-drawer__link', { 'is-active': currentPath === '/' }]}
-              aria-current={currentPath === '/' ? 'page' : undefined}
-              data-drawer-link
-            >
-              <span class="mobile-drawer__title">Home</span>
-            </a>
-          </li>
           {navLinks.map((item) => {
             const active = isActiveRoute(item.href);
             return (
@@ -142,6 +220,38 @@ const isContactActive = isActiveRoute('/contact');
   const closeBtn = document.querySelector('[data-menu-close]');
   const drawer = document.querySelector('[data-mobile-drawer]');
   const drawerLinks = document.querySelectorAll('[data-drawer-link]');
+  const themeButtons = document.querySelectorAll('[data-theme-toggle]');
+  const themeLabels = document.querySelectorAll('[data-theme-label]');
+
+  const syncThemeUi = (theme: string) => {
+    const isDark = theme === 'dark';
+    document.documentElement.setAttribute('data-theme', theme);
+    themeButtons.forEach((btn) => {
+      btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      btn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+      btn.setAttribute('title', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+    });
+    themeLabels.forEach((label) => {
+      label.textContent = isDark ? 'Light mode' : 'Dark mode';
+    });
+  };
+
+  const getCurrentTheme = () =>
+    document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+
+  syncThemeUi(getCurrentTheme());
+
+  themeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextTheme = getCurrentTheme() === 'dark' ? 'light' : 'dark';
+      try {
+        localStorage.setItem('rs-theme', nextTheme);
+      } catch {
+        // ignore storage errors
+      }
+      syncThemeUi(nextTheme);
+    });
+  });
 
   const updateHeaderState = () => {
     if (!header) return;
@@ -210,7 +320,7 @@ const isContactActive = isActiveRoute('/contact');
 
   .site-header--light,
   .site-header.is-scrolled {
-    background-color: rgba(243, 239, 234, 0.9);
+    background-color: var(--header-scrolled-bg);
     color: var(--ink-primary);
     border-bottom: 1px solid var(--rule-hairline);
   }
@@ -220,14 +330,16 @@ const isContactActive = isActiveRoute('/contact');
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1.5rem;
+    gap: 1rem;
+    padding-block: 0.25rem;
   }
 
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: 0.9rem;
+    gap: 0.75rem;
     flex-shrink: 0;
+    padding-block: 0.15rem;
   }
 
   .mobile-drawer__brand {
@@ -266,16 +378,84 @@ const isContactActive = isActiveRoute('/contact');
   .desktop-nav {
     display: none;
     align-items: center;
-    gap: 2.25rem;
+    gap: 1.45rem;
   }
 
   .desktop-nav__list {
     display: flex;
     align-items: center;
-    gap: 2rem;
+    gap: 1.45rem;
     list-style: none;
     margin: 0;
     padding: 0;
+  }
+
+  .desktop-nav__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .mobile-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid var(--rule-hairline-strong);
+    color: inherit;
+    cursor: pointer;
+    transition:
+      border-color var(--duration-fast) var(--ease-architectural),
+      color var(--duration-fast) var(--ease-architectural),
+      background-color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .site-header--dark-hero:not(.is-scrolled) .theme-toggle {
+    border-color: var(--rule-hairline-light-strong);
+    color: var(--ink-ivory);
+  }
+
+  .theme-toggle:hover {
+    border-color: var(--accent-rust);
+    color: var(--accent-rust);
+    background-color: var(--accent-rust-soft);
+  }
+
+  .theme-toggle__icon--sun {
+    display: none;
+  }
+
+  .theme-toggle__icon--moon {
+    display: block;
+  }
+
+  :global(html[data-theme='dark']) .theme-toggle__icon--sun {
+    display: block;
+  }
+
+  :global(html[data-theme='dark']) .theme-toggle__icon--moon {
+    display: none;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   .desktop-nav__link {
@@ -377,7 +557,8 @@ const isContactActive = isActiveRoute('/contact');
     z-index: 150;
     background-color: var(--surface-charcoal);
     color: var(--ink-ivory);
-    padding-block: 1.5rem 2.5rem;
+    padding-block: 1.5rem 2.25rem;
+    overflow-y: auto;
   }
 
   .mobile-drawer__inner {
@@ -422,7 +603,7 @@ const isContactActive = isActiveRoute('/contact');
   .mobile-drawer__link {
     display: flex;
     align-items: center;
-    padding-block: 1.2rem;
+    padding-block: 0.9rem;
   }
 
   .mobile-drawer__link.is-active .mobile-drawer__title,
@@ -432,7 +613,7 @@ const isContactActive = isActiveRoute('/contact');
 
   .mobile-drawer__title {
     font-family: var(--font-serif);
-    font-size: clamp(1.9rem, 8vw, 2.75rem);
+    font-size: clamp(1.75rem, 7vw, 2.5rem);
     line-height: 1.05;
   }
 
@@ -447,12 +628,12 @@ const isContactActive = isActiveRoute('/contact');
     color: var(--ink-ivory-muted);
   }
 
-  @media (min-width: 900px) {
+  @media (min-width: 1080px) {
     .desktop-nav {
       display: flex;
     }
 
-    .menu-toggle {
+    .mobile-controls {
       display: none;
     }
   }

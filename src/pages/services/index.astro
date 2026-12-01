@@ -1,0 +1,487 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DatumMark from '../../components/shared/DatumMark.astro';
+import MediaFrame from '../../components/shared/MediaFrame.astro';
+import { STUDIO_SERVICES } from '../../data/servicesData';
+import { buildContactHref } from '../../lib/contactLink';
+
+const servicesGeneralContactHref = buildContactHref({
+  projectType: 'Conceptual',
+  subject: 'Services Consultation',
+  message:
+    'Hello RS Architects, I would like guidance on which architectural or interior design services fit my project.',
+});
+
+const approachPillars = [
+  {
+    step: 'Phase 01',
+    title: 'Listen & Study the Site',
+    detail:
+      'Understanding how you live or work alongside site geometry, sunlight paths, airflow, and surrounding context.',
+  },
+  {
+    step: 'Phase 02',
+    title: 'Shape Light & Proportion',
+    detail:
+      'Testing floor plans, sections, and scale models to refine room clarity, movement, and comfortable daylight.',
+  },
+  {
+    step: 'Phase 03',
+    title: 'Detail & Coordinate Build',
+    detail:
+      'Producing clear construction drawings, material schedules, and working alongside engineers and builders on site.',
+  },
+];
+---
+
+<BaseLayout
+  title="Services | RS Architects"
+  description="Explore architectural design, residential, commercial, interior design, renovation, site planning, and consultation services at RS Architects."
+  headerTheme="light"
+>
+  <!-- Services Hero -->
+  <section class="services-hero drafting-grid">
+    <div class="container services-hero__inner">
+      <p class="eyebrow">
+        <span>Services &amp; Capabilities</span>
+      </p>
+
+      <div class="services-hero__grid">
+        <h1 class="services-hero__title">
+          Thoughtful guidance from <em>first sketch</em> to built detail.
+        </h1>
+        <p class="services-hero__lead">
+          Led by Roshan Shah, RS Architects works across architecture, interiors, site planning, and renovation,
+          shaping practical spaces rooted in light, proportion, and honest materials.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Design Approach Strip -->
+  <section class="services-approach">
+    <div class="container">
+      <div class="approach-head" data-reveal>
+        <div>
+          <p class="eyebrow eyebrow--light">
+            <span>How We Work</span>
+          </p>
+          <h2 class="section-heading approach-head__title">
+            Clear stages, quiet <em>precision.</em>
+          </h2>
+        </div>
+        <p class="approach-head__note">
+          Every commission adapts to its budget, site constraints, and timeline through three disciplined stages.
+        </p>
+      </div>
+
+      <div class="approach-grid">
+        {approachPillars.map((item) => (
+          <div class="approach-item" data-reveal>
+            <div class="approach-item__meta">
+              <DatumMark size={12} accent />
+              <span>{item.step}</span>
+            </div>
+            <h3 class="approach-item__title">{item.title}</h3>
+            <p class="approach-item__desc">{item.detail}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Alternating Horizontal Editorial Service Sections -->
+  <section class="services-editorial" aria-label="Studio services">
+    <div class="container services-editorial__intro" data-reveal>
+      <div>
+        <p class="eyebrow">
+          <span>Practice Disciplines</span>
+        </p>
+        <h2 class="section-heading">
+          Focused architectural work across <em>spaces &amp; scales.</em>
+        </h2>
+      </div>
+    </div>
+
+    <div class="services-sequence">
+      {STUDIO_SERVICES.map((service, idx) => {
+        const isReversed = idx % 2 === 1;
+        return (
+          <article
+            id={service.slug}
+            class:list={['service-band', { 'service-band--alt': isReversed }]}
+          >
+            <div class="container">
+              <div class:list={['service-split', { 'service-split--reverse': isReversed }]} data-reveal>
+                <div class="service-split__media card-zoom">
+                  <div class="card-zoom__media">
+                    <MediaFrame
+                      src={service.image}
+                      alt={service.imageAlt}
+                      ratio="16 / 10"
+                      tone={isReversed ? 'plaster' : 'stone'}
+                      isDemo={true}
+                    />
+                  </div>
+                </div>
+
+                <div class="service-split__content">
+                  <div class="service-split__meta">
+                    <span class="service-split__num">{service.number}</span>
+                    <span class="service-split__divider" aria-hidden="true">/</span>
+                    <span class="service-split__tag">Studio Service</span>
+                  </div>
+
+                  <h3 class="service-split__title">{service.title}</h3>
+                  <p class="service-split__summary">{service.summary}</p>
+
+                  <ul class="service-split__scope">
+                    {service.scope.map((point) => (
+                      <li>{point}</li>
+                    ))}
+                  </ul>
+
+                  <div class="service-split__cta">
+                    <a
+                      href={buildContactHref({
+                        projectType: service.inquiryType,
+                        subject: service.title,
+                        message: `Hello RS Architects, I would like to enquire about your ${service.title} service for an upcoming project.`,
+                      })}
+                      class="link-rule"
+                    >
+                      <DatumMark size={11} accent />
+                      <span>Enquire About This Service</span>
+                      <span aria-hidden="true">&rarr;</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- Services Bottom CTA -->
+  <section class="services-cta">
+    <div class="container services-cta__inner">
+      <div>
+        <p class="eyebrow">
+          <span>Start a Conversation</span>
+        </p>
+        <h2 class="section-heading services-cta__heading">
+          Unsure which service fits your plot, home, or workspace?
+        </h2>
+      </div>
+      <div class="services-cta__actions">
+        <a href="/projects" class="btn-editorial">
+          <span>View Projects</span>
+        </a>
+        <a href={servicesGeneralContactHref} class="btn-editorial btn-editorial--rust">
+          <span>Get in Touch</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .services-hero {
+    background-color: var(--surface-parchment);
+    background-image: var(--canvas-bg);
+    background-size: 640px auto;
+    background-repeat: repeat;
+    padding-top: calc(var(--header-height) + clamp(2rem, 4.5vw, 3.5rem));
+    padding-bottom: clamp(2rem, 4vw, 3.25rem);
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .services-hero__inner {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .services-hero__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    align-items: end;
+  }
+
+  .services-hero__title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(2.35rem, 5vw, 4.4rem);
+    line-height: 1.03;
+    letter-spacing: -0.025em;
+    max-width: 17ch;
+  }
+
+  .services-hero__title em {
+    font-style: italic;
+  }
+
+  .services-hero__lead {
+    font-size: var(--text-lead);
+    line-height: 1.55;
+    color: var(--ink-secondary);
+    max-width: 34rem;
+  }
+
+  /* Approach Band */
+  .services-approach {
+    background-color: var(--dark-surface-charcoal);
+    color: var(--ink-ivory);
+    padding-block: var(--section-space-tight);
+    border-bottom: 1px solid var(--rule-hairline-light);
+  }
+
+  .approach-head {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+    align-items: end;
+    margin-bottom: clamp(1.75rem, 3.5vw, 2.5rem);
+  }
+
+  .approach-head__title {
+    margin-top: 0.75rem;
+    color: var(--ink-ivory);
+  }
+
+  .approach-head__note {
+    color: var(--ink-ivory-muted);
+    font-size: var(--text-small);
+    max-width: 30rem;
+  }
+
+  .approach-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem 2.5rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--rule-hairline-light);
+  }
+
+  .approach-item {
+    display: grid;
+    gap: 0.65rem;
+    padding-right: 0.75rem;
+  }
+
+  .approach-item__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-rust-bright);
+  }
+
+  .approach-item__title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 1.55rem;
+    line-height: 1.15;
+    margin: 0;
+    color: var(--ink-ivory);
+  }
+
+  .approach-item__desc {
+    font-size: var(--text-small);
+    color: var(--ink-ivory-muted);
+    line-height: 1.6;
+  }
+
+  /* Alternating Horizontal Service Bands */
+  .services-editorial {
+    background-color: var(--surface-parchment);
+    background-image: var(--canvas-bg);
+    background-size: 640px auto;
+  }
+
+  .services-editorial__intro {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+    align-items: end;
+    padding-top: clamp(2.5rem, 5vw, 4rem);
+    padding-bottom: clamp(1.75rem, 3.5vw, 2.5rem);
+    border-bottom: 1.5px solid rgba(200, 90, 23, 0.35);
+  }
+
+  .services-editorial__intro .section-heading {
+    margin-top: 0.75rem;
+  }
+
+  .services-editorial__note {
+    color: var(--ink-muted);
+    font-size: var(--text-small);
+    max-width: 30rem;
+  }
+
+  .service-band {
+    padding-block: clamp(2.5rem, 5.5vw, 4.75rem);
+    border-bottom: 1px solid var(--rule-hairline);
+    background-color: var(--surface-parchment);
+    background-image: var(--canvas-bg);
+    background-size: 640px auto;
+  }
+
+  .service-band--alt {
+    background-color: var(--surface-plaster);
+    background-image: var(--canvas-bg-plaster);
+  }
+
+  .service-split {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(1.5rem, 4vw, 4rem);
+    align-items: center;
+  }
+
+  .service-split__media {
+    width: 100%;
+  }
+
+  .service-split__content {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+    max-width: 34rem;
+  }
+
+  .service-split__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .service-split__num {
+    color: var(--accent-rust);
+    font-weight: 500;
+  }
+
+  .service-split__divider {
+    color: var(--rule-hairline-strong);
+  }
+
+  .service-split__tag {
+    color: var(--ink-muted);
+  }
+
+  .service-split__title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(1.85rem, 3.2vw, 2.85rem);
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+  }
+
+  .service-split__summary {
+    font-size: clamp(0.98rem, 1.2vw, 1.08rem);
+    color: var(--ink-secondary);
+    line-height: 1.68;
+  }
+
+  .service-split__scope {
+    width: 100%;
+    margin: 0.25rem 0 0;
+    padding: 0.85rem 0 0;
+    list-style: none;
+    border-top: 1px solid var(--rule-hairline);
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .service-split__scope li {
+    position: relative;
+    padding-left: 1.05rem;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+  }
+
+  .service-split__scope li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.6em;
+    width: 6px;
+    height: 1.5px;
+    background-color: var(--accent-rust);
+  }
+
+  .service-split__cta {
+    padding-top: 0.45rem;
+  }
+
+  /* Bottom CTA */
+  .services-cta {
+    background-color: var(--surface-plaster);
+    background-image: var(--canvas-bg-plaster);
+    background-size: 640px auto;
+    padding-block: clamp(2.5rem, 4.5vw, 3.75rem);
+  }
+
+  .services-cta__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+
+  .services-cta__heading {
+    margin-top: 0.75rem;
+    max-width: 22ch;
+    font-size: clamp(1.75rem, 3vw, 2.6rem);
+  }
+
+  .services-cta__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  @media (min-width: 900px) {
+    .services-hero__grid,
+    .approach-head,
+    .services-editorial__intro {
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 3rem;
+    }
+
+    .approach-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    /* 55:45 alternating image/text split on desktop */
+    .service-split {
+      grid-template-columns: 1.18fr 0.82fr;
+    }
+
+    .service-split--reverse {
+      grid-template-columns: 0.82fr 1.18fr;
+    }
+
+    .service-split--reverse .service-split__media {
+      order: 2;
+    }
+
+    .service-split--reverse .service-split__content {
+      order: 1;
+      justify-self: end;
+    }
+  }
+</style>

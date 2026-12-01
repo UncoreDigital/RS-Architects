@@ -1,542 +1,206 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import DatumMark from '../../components/shared/DatumMark.astro';
+import FounderSection from '../../components/site/FounderSection.astro';
 import MediaFrame from '../../components/shared/MediaFrame.astro';
-
-const studioPrinciples = [
-  {
-    title: 'Built for Place and Climate',
-    description:
-      'Every design begins by studying sunlight, wind direction, surroundings, and how people move through the site.',
-  },
-  {
-    title: 'Honest Materials',
-    description:
-      'We choose materials that age gracefully, including raw concrete, lime plaster, stone, timber, and warm metal accents.',
-  },
-  {
-    title: 'Natural Light First',
-    description:
-      'We shape roofs, courtyards, and windows to bring soft daylight inside while protecting rooms from harsh heat.',
-  },
-  {
-    title: 'Careful Craft',
-    description:
-      'From initial sketches to final site checks, clear drawings and close attention to detail keep construction true to the design.',
-  },
-];
-
-const practiceDisciplines = [
-  {
-    name: 'Architecture',
-    detail: 'Private homes, cultural buildings, workplaces, and commercial spaces.',
-  },
-  {
-    name: 'Interior Design',
-    detail: 'Room layouts, custom woodwork, material finishes, and lighting.',
-  },
-  {
-    name: 'Site Planning',
-    detail: 'Early feasibility studies, sun and wind checks, and masterplans.',
-  },
-  {
-    name: 'Technical Drawings & Site Support',
-    detail: 'Detailed construction sets, material samples, and regular site visits.',
-  },
-];
-
-const materialSwatches = [
-  { name: 'Cast Concrete', color: '#cfc5bc' },
-  { name: 'Lime Plaster', color: '#e7e1d8' },
-  { name: 'Charcoal Slate', color: '#1f1d1b', lightText: true },
-  { name: 'Warm Rust Steel', color: '#c85a17', lightText: true },
-];
+import { STUDIO_TEAM_MEMBERS } from '../../data/teamMembers';
 ---
 
 <BaseLayout
   title="Studio | RS Architects"
-  description="Meet founder Roshan Shah and learn how RS Architects approaches homes, workplaces, and interiors."
+  description="Meet founder Roshan Shah and the architecture and design team at RS Architects."
   headerTheme="light"
 >
-  <!-- Studio Header -->
-  <section class="studio-hero drafting-grid">
-    <div class="container studio-hero__inner">
-      <div class="studio-hero__top">
-        <p class="eyebrow">
-          <span>The Studio</span>
-        </p>
-      </div>
+  <!-- 1. Exact Founder Section from Homepage -->
+  <FounderSection topOffset={true} />
 
-      <div class="studio-hero__headline-row">
-        <h1 class="studio-hero__title">
-          A design practice rooted in <em>calm spaces,</em> natural light, and lasting craft.
-        </h1>
-        <p class="studio-hero__lead">
-          Led by Roshan Shah, RS Architects works on homes, workplaces, and interiors shaped carefully around each
-          client and site.
-        </p>
-      </div>
-
-      <div class="studio-hero__plate">
-        <MediaFrame
-          src="/images/demo/studio-atelier.jpg"
-          alt="Architect reviewing a physical scale model at a studio desk"
-          ratio="16 / 10"
-          tone="stone"
-          caption="Scale model study in the studio (Demo Image)"
-          isDemo={true}
-        />
-      </div>
-    </div>
-  </section>
-
-  <!-- Founder Profile -->
-  <section class="founder-profile section-pad">
-    <div class="container founder-profile__grid">
-      <div class="founder-profile__portrait" data-reveal>
-        <MediaFrame
-          src="/images/demo/founder-studio.jpg"
-          alt="Architect sketching plans on a drafting table"
-          ratio="4 / 5"
-          tone="plaster"
-          caption="Studio drafting study (Demo Image)"
-          isDemo={true}
-        />
-      </div>
-
-      <div class="founder-profile__body" data-reveal>
-        <div class="founder-profile__heading-row">
-          <div>
-            <p class="eyebrow">
-              <span>Founder</span>
-            </p>
-            <h2 class="section-heading founder-profile__name">Roshan Shah</h2>
-            <p class="founder-profile__role">Principal Architect</p>
-          </div>
+  <!-- 2. Team Members Section (4 Additional Profiles in One Horizontal Row on Desktop) -->
+  <section id="team" class="studio-team section-pad" aria-labelledby="studio-team-heading">
+    <div class="container studio-team__inner">
+      <header class="studio-team__header" data-reveal>
+        <div>
+          <p class="eyebrow">
+            <span>The Studio Team</span>
+          </p>
+          <h1 id="studio-team-heading" class="section-heading studio-team__title">
+            Architects &amp; designers behind <em>every detail.</em>
+          </h1>
         </div>
-
-        <div class="founder-profile__copy">
-          <p>
-            Roshan Shah guides the studio from the first walk on site through finished building details. His focus is
-            on creating spaces that feel grounded, easy to live in, and connected to their surroundings.
-          </p>
-          <p>
-            Rather than relying on excessive decoration, the studio lets natural light, clear proportions, and tactile
-            surfaces give each project its character. Full biography and academic credentials will be added here once
-            confirmed.
-          </p>
-        </div>
-
-        <blockquote class="founder-profile__quote">
-          <DatumMark size={14} accent />
-          <p>
-            “Good architecture does not need to shout. You feel it in how light enters a room and how natural
-            materials age over time.”
-          </p>
-        </blockquote>
-      </div>
-    </div>
-  </section>
-
-  <!-- Philosophy (Dark Band) -->
-  <section class="studio-philosophy section-pad drafting-grid--dark">
-    <div class="container">
-      <header class="studio-philosophy__header" data-reveal>
-        <p class="eyebrow eyebrow--light">
-          <span>Our Approach</span>
+        <p class="studio-team__lead">
+          Working alongside Principal Architect Roshan Shah across planning, interiors, technical drawing, and site
+          coordination.
         </p>
-        <h2 class="section-heading studio-philosophy__title">
-          Four ideas that guide <em>every project.</em>
-        </h2>
       </header>
 
-      <div class="principles-grid">
-        {studioPrinciples.map((item, idx) => (
-          <article class="principle-card" data-reveal>
-            <span class="principle-card__num">{String(idx + 1).padStart(2, '0')}</span>
-            <h3 class="principle-card__title">{item.title}</h3>
-            <p class="principle-card__desc">{item.description}</p>
+      <div class="team-row">
+        {STUDIO_TEAM_MEMBERS.map((member, idx) => (
+          <article class="team-card card-zoom" data-reveal>
+            <div class="team-card__top">
+              <span class="team-card__num">{member.number}</span>
+              <span class="team-card__rule" aria-hidden="true"></span>
+            </div>
+
+            <div class="team-card__media card-zoom__media">
+              <MediaFrame
+                src={member.image}
+                alt={member.imageAlt}
+                ratio="4 / 5"
+                tone={idx % 2 === 0 ? 'stone' : 'plaster'}
+              />
+            </div>
+
+            <div class="team-card__info">
+              <h2 class="team-card__name card-zoom__title">{member.name}</h2>
+              <p class="team-card__role">{member.role}</p>
+              <p class="team-card__bio">{member.bio}</p>
+            </div>
           </article>
         ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- Capabilities & Materials -->
-  <section class="studio-expertise section-pad">
-    <div class="container studio-expertise__grid">
-      <div class="expertise-col" data-reveal>
-        <p class="eyebrow">
-          <span>What We Do</span>
-        </p>
-        <h2 class="section-heading expertise-col__title">
-          From early sketches to <em>finished buildings.</em>
-        </h2>
-
-        <div class="discipline-list">
-          {practiceDisciplines.map((disc) => (
-            <div class="discipline-item">
-              <DatumMark size={14} accent />
-              <div>
-                <h3>{disc.name}</h3>
-                <p>{disc.detail}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <aside class="materials-col" data-reveal aria-label="Studio material palette">
-        <div class="materials-col__head">
-          <DatumMark size={14} accent />
-          <span>Materials We Work With</span>
-        </div>
-        <p class="materials-col__intro">
-          Inspired by our studio identity: mineral stone, lime plaster, deep slate, and warm rust-orange steel accents.
-        </p>
-
-        <div class="swatch-grid">
-          {materialSwatches.map((swatch) => (
-            <div
-              class:list={['swatch-card', { 'swatch-card--light-text': swatch.lightText }]}
-              style={`background-color: ${swatch.color};`}
-            >
-              <span class="swatch-card__name">{swatch.name}</span>
-            </div>
-          ))}
-        </div>
-      </aside>
-    </div>
-  </section>
-
-  <!-- Studio CTA -->
-  <section class="studio-cta">
-    <div class="container studio-cta__inner">
-      <div>
-        <p class="eyebrow">
-          <span>Next Step</span>
-        </p>
-        <h2 class="section-heading studio-cta__heading">
-          Browse our work or talk to us about your project.
-        </h2>
-      </div>
-      <div class="studio-cta__actions">
-        <a href="/projects" class="btn-editorial">
-          <span>View Projects</span>
-        </a>
-        <a href="/contact" class="btn-editorial btn-editorial--rust">
-          <span>Get in Touch</span>
-          <span aria-hidden="true">&rarr;</span>
-        </a>
       </div>
     </div>
   </section>
 </BaseLayout>
 
 <style>
-  .studio-hero {
-    background-color: var(--surface-parchment);
-    background-image: var(--canvas-bg);
+  .studio-team {
+    background-color: var(--surface-plaster);
+    background-image: var(--canvas-bg-plaster);
     background-size: 640px auto;
     background-repeat: repeat;
-    padding-top: calc(var(--header-height) + clamp(3rem, 6vw, 5.5rem));
-    padding-bottom: clamp(3rem, 6vw, 5rem);
-    border-bottom: 1px solid var(--rule-hairline);
   }
 
-  .studio-hero__inner {
+  .studio-team__inner {
     display: grid;
-    gap: 2rem;
+    gap: clamp(2rem, 4vw, 3rem);
   }
 
-  .studio-hero__headline-row {
+  .studio-team__header {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 1.75rem;
+    gap: 1.25rem;
     align-items: end;
+    padding-bottom: clamp(1.5rem, 3vw, 2.25rem);
+    border-bottom: 1.5px solid rgba(200, 90, 23, 0.35);
   }
 
-  .studio-hero__title {
-    font-family: var(--font-serif);
-    font-weight: 400;
-    font-size: clamp(2.4rem, 5vw, 4.6rem);
-    line-height: 1.02;
-    letter-spacing: -0.025em;
-    max-width: 17ch;
+  .studio-team__title {
+    margin-top: 0.75rem;
+    max-width: 18ch;
   }
 
-  .studio-hero__title em {
-    font-style: italic;
-  }
-
-  .studio-hero__lead {
-    font-size: var(--text-lead);
-    line-height: 1.55;
+  .studio-team__lead {
+    font-size: var(--text-body);
+    line-height: 1.62;
     color: var(--ink-secondary);
     max-width: 34rem;
   }
 
-  .founder-profile {
-    background-color: var(--surface-plaster);
-    background-image: var(--canvas-bg-plaster);
-    background-size: 640px auto;
-    background-repeat: repeat;
-    border-bottom: 1px solid var(--rule-hairline);
-  }
-
-  .founder-profile__grid {
+  /* 4 Team Cards: 1 col mobile, 2 cols tablet, 4 cols horizontal row on desktop */
+  .team-row {
     display: grid;
     grid-template-columns: 1fr;
-    gap: clamp(2.5rem, 6vw, 5rem);
-    align-items: center;
+    gap: clamp(1.75rem, 3vw, 2rem);
+    align-items: stretch;
   }
 
-  .founder-profile__portrait {
-    max-width: 460px;
+  .team-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    min-width: 0;
   }
 
-  .founder-profile__body {
-    display: grid;
-    gap: 1.75rem;
-  }
-
-  .founder-profile__heading-row {
-    padding-bottom: 1.5rem;
-    border-bottom: 1.5px solid rgba(200, 90, 23, 0.35);
-  }
-
-  .founder-profile__name {
-    margin-top: 0.75rem;
-  }
-
-  .founder-profile__role {
-    margin-top: 0.35rem;
-    font-family: var(--font-mono);
-    font-size: var(--text-mono);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--accent-rust);
-  }
-
-  .founder-profile__copy {
-    display: grid;
-    gap: 1.15rem;
-    color: var(--ink-secondary);
-    max-width: 58ch;
-  }
-
-  .founder-profile__quote {
-    display: grid;
-    gap: 0.85rem;
-    padding: 1.5rem;
-    background-color: var(--surface-parchment);
-    border-left: 3px solid var(--accent-rust);
-    font-family: var(--font-serif);
-    font-size: 1.35rem;
-    line-height: 1.4;
-    color: var(--ink-primary);
-  }
-
-  .studio-philosophy {
-    background-color: var(--surface-charcoal);
-    color: var(--ink-ivory);
-    border-bottom: 1px solid var(--rule-hairline-light);
-  }
-
-  .studio-philosophy__header {
-    display: grid;
-    gap: 1rem;
-    margin-bottom: clamp(2.5rem, 5vw, 4rem);
-  }
-
-  .studio-philosophy__title {
-    max-width: 18ch;
-  }
-
-  .principles-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    border-top: 1px solid var(--rule-hairline-light);
-    border-left: 1px solid var(--rule-hairline-light);
-  }
-
-  .principle-card {
-    padding: clamp(1.75rem, 3.5vw, 2.75rem);
-    border-right: 1px solid var(--rule-hairline-light);
-    border-bottom: 1px solid var(--rule-hairline-light);
-    background-color: rgba(31, 29, 27, 0.72);
-    display: grid;
-    gap: 1rem;
-    align-content: start;
-  }
-
-  .principle-card__num {
-    font-family: var(--font-mono);
-    font-size: var(--text-mono);
-    letter-spacing: 0.14em;
-    color: var(--accent-rust);
-  }
-
-  .principle-card__title {
-    font-family: var(--font-serif);
-    font-weight: 400;
-    font-size: 1.75rem;
-    line-height: 1.15;
-    margin: 0;
-  }
-
-  .principle-card__desc {
-    font-size: var(--text-small);
-    color: var(--ink-ivory-muted);
-    line-height: 1.65;
-  }
-
-  .studio-expertise {
-    background-color: var(--surface-parchment);
-    background-image: var(--canvas-bg);
-    background-size: 640px auto;
-    background-repeat: repeat;
-    border-bottom: 1px solid var(--rule-hairline);
-  }
-
-  .studio-expertise__grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: clamp(3rem, 6vw, 5rem);
-    align-items: start;
-  }
-
-  .expertise-col__title {
-    margin-top: 0.9rem;
-    margin-bottom: 2.25rem;
-  }
-
-  .discipline-list {
-    display: grid;
-    border-top: 1px solid rgba(200, 90, 23, 0.35);
-  }
-
-  .discipline-item {
-    display: grid;
-    grid-template-columns: 28px 1fr;
-    gap: 1rem;
-    align-items: start;
-    padding-block: 1.4rem;
-    border-bottom: 1px solid var(--rule-hairline);
-  }
-
-  .discipline-item :global(svg) {
-    margin-top: 0.35rem;
-  }
-
-  .discipline-item h3 {
-    font-family: var(--font-serif);
-    font-weight: 500;
-    font-size: 1.45rem;
-    margin: 0 0 0.35rem;
-  }
-
-  .discipline-item p {
-    font-size: var(--text-small);
-    color: var(--ink-secondary);
-  }
-
-  .materials-col {
-    background-color: var(--surface-plaster);
-    border: 1px solid rgba(200, 90, 23, 0.35);
-    padding: clamp(1.5rem, 3vw, 2.5rem);
-    display: grid;
-    gap: 1.5rem;
-  }
-
-  .materials-col__head {
+  .team-card__top {
     display: flex;
     align-items: center;
     gap: 0.65rem;
+  }
+
+  .team-card__num {
     font-family: var(--font-mono);
     font-size: 0.72rem;
     letter-spacing: 0.14em;
-    text-transform: uppercase;
     color: var(--accent-rust);
     font-weight: 500;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--rule-hairline);
+    flex-shrink: 0;
   }
 
-  .materials-col__intro {
-    font-size: var(--text-small);
-    color: var(--ink-secondary);
+  .team-card__rule {
+    height: 1px;
+    flex: 1;
+    background-color: var(--rule-hairline-strong);
+    transition: background-color var(--duration-fast) var(--ease-architectural);
   }
 
-  .swatch-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
+  .team-card__media {
+    width: 100%;
+    overflow: hidden;
   }
 
-  .swatch-card {
-    aspect-ratio: 4 / 3;
-    padding: 1rem;
+  .team-card__info {
     display: flex;
-    align-items: flex-end;
-    border: 1px solid var(--rule-hairline-strong);
+    flex-direction: column;
+    gap: 0.38rem;
+    flex: 1;
+    padding-top: 0.25rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--rule-hairline);
+    transition: border-color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .team-card__name {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: clamp(1.38rem, 1.75vw, 1.65rem);
+    line-height: 1.15;
     color: var(--ink-primary);
   }
 
-  .swatch-card--light-text {
-    color: var(--ink-ivory);
+  .team-card__role {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+    font-weight: 500;
+    margin-bottom: 0.2rem;
   }
 
-  .swatch-card__name {
-    font-family: var(--font-serif);
-    font-size: 1.2rem;
-    line-height: 1.15;
+  .team-card__bio {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--ink-secondary);
   }
 
-  .studio-cta {
-    background-color: var(--surface-plaster);
-    background-image: var(--canvas-bg-plaster);
-    background-size: 640px auto;
-    background-repeat: repeat;
-    padding-block: clamp(3.5rem, 6vw, 5rem);
-  }
-
-  .studio-cta__inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 2rem;
-  }
-
-  .studio-cta__heading {
-    margin-top: 0.9rem;
-    max-width: 20ch;
-    font-size: clamp(1.8rem, 3.2vw, 2.8rem);
-  }
-
-  .studio-cta__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-  }
-
-  @media (min-width: 900px) {
-    .studio-hero__headline-row {
-      grid-template-columns: 1.3fr 0.75fr;
-      gap: 3.5rem;
+  @media (hover: hover) and (pointer: fine) {
+    .team-card:hover .team-card__rule,
+    .team-card:focus-within .team-card__rule {
+      background-color: var(--accent-rust);
     }
 
-    .founder-profile__grid {
-      grid-template-columns: 0.88fr 1.12fr;
+    .team-card:hover .team-card__info,
+    .team-card:focus-within .team-card__info {
+      border-bottom-color: var(--accent-rust);
     }
+  }
 
-    .principles-grid {
+  /* Tablet: 2 columns cleanly without squeezing */
+  @media (min-width: 600px) {
+    .team-row {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2rem 1.5rem;
+    }
+  }
+
+  /* Desktop: All 4 cards in one horizontal row */
+  @media (min-width: 1024px) {
+    .studio-team__header {
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 3rem;
     }
 
-    .studio-expertise__grid {
-      grid-template-columns: 1.15fr 0.85fr;
+    .team-row {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.5rem;
     }
   }
 </style>
