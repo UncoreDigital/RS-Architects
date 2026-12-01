@@ -154,25 +154,7 @@ const journalSpreads: JournalSpread[] = [
     attribution: string;
   }
 
-  const bookRoot = document.querySelector('[data-book]') as HTMLElement | null;
-  if (bookRoot) {
-    const spreads = JSON.parse(bookRoot.dataset.spreads || '[]') as Spread[];
-    const spreadEl = bookRoot.querySelector('[data-book-spread]') as HTMLElement;
-    const baseLeft = bookRoot.querySelector('[data-base-left]') as HTMLElement;
-    const baseRight = bookRoot.querySelector('[data-base-right]') as HTMLElement;
-    const flipper = bookRoot.querySelector('[data-book-flipper]') as HTMLElement;
-    const flipFront = bookRoot.querySelector('[data-flip-front]') as HTMLElement;
-    const flipBack = bookRoot.querySelector('[data-flip-back]') as HTMLElement;
-    const prevBtn = bookRoot.querySelector('[data-book-prev]') as HTMLButtonElement;
-    const nextBtn = bookRoot.querySelector('[data-book-next]') as HTMLButtonElement;
-    const counterEl = bookRoot.querySelector('[data-book-counter]') as HTMLElement;
-    const dotBtns = Array.from(bookRoot.querySelectorAll('[data-book-dot]')) as HTMLButtonElement[];
-
-    let currentIndex = 0;
-    let isAnimating = false;
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isMobileLayout = () => window.matchMedia('(max-width: 719px)').matches;
-
+  (() => {
     const getDrawingSvg = (type: Spread['drawingType']) => {
       if (type === 'plan') {
         return `
@@ -296,7 +278,7 @@ const journalSpreads: JournalSpread[] = [
       </div>
     `;
 
-    const renderRightPageHtml = (s: Spread, idx: number) => `
+    const renderRightPageHtml = (s: Spread, idx: number, total: number) => `
       <div class="page-sheet page-sheet--right">
         <span class="page-reg page-reg--tr" aria-hidden="true"></span>
         <span class="page-reg page-reg--br" aria-hidden="true"></span>
@@ -304,7 +286,7 @@ const journalSpreads: JournalSpread[] = [
 
         <div class="page-sheet__top">
           <span class="page-label">${s.label}</span>
-          <span class="page-num-tag">${String(idx + 1).padStart(2, '0')} / ${String(spreads.length).padStart(2, '0')}</span>
+          <span class="page-num-tag">${String(idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}</span>
         </div>
 
         <div class="page-right-body">
@@ -327,128 +309,264 @@ const journalSpreads: JournalSpread[] = [
       </div>
     `;
 
-    const syncControls = (idx: number) => {
-      prevBtn.disabled = idx === 0;
-      nextBtn.disabled = idx === spreads.length - 1;
-      counterEl.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(spreads.length).padStart(2, '0')}`;
-      dotBtns.forEach((btn, i) => {
-        const active = i === idx;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    const initBook = (bookRoot: HTMLElement) => {
+      if (bookRoot.dataset.bookBound === 'true') return;
+      bookRoot.dataset.bookBound = 'true';
+
+      let spreads: Spread[] = [];
+      try {
+        spreads = JSON.parse(bookRoot.dataset.spreads || '[]') as Spread[];
+      } catch {
+        spreads = [];
+      }
+      if (!spreads.length) return;
+
+      const spreadEl = bookRoot.querySelector('[data-book-spread]') as HTMLElement | null;
+      const baseLeft = bookRoot.querySelector('[data-base-left]') as HTMLElement | null;
+      const baseRight = bookRoot.querySelector('[data-base-right]') as HTMLElement | null;
+      const flipper = bookRoot.querySelector('[data-book-flipper]') as HTMLElement | null;
+      const flipFront = bookRoot.querySelector('[data-flip-front]') as HTMLElement | null;
+      const flipBack = bookRoot.querySelector('[data-flip-back]') as HTMLElement | null;
+      const prevBtn = bookRoot.querySelector('[data-book-prev]') as HTMLButtonElement | null;
+      const nextBtn = bookRoot.querySelector('[data-book-next]') as HTMLButtonElement | null;
+      const counterEl = bookRoot.querySelector('[data-book-counter]') as HTMLElement | null;
+      const dotBtns = Array.from(bookRoot.querySelectorAll('[data-book-dot]')) as HTMLButtonElement[];
+
+      if (!spreadEl || !baseLeft || !baseRight || !flipper || !flipFront || !flipBack || !prevBtn || !nextBtn || !counterEl) {
+        return;
+      }
+
+      let currentIndex = 0;
+      let activeTurnCleanup: (() => void) | null = null;
+
+      const prefersReducedMotion = () =>
+        typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isMobileLayout = () =>
+        typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 719px)').matches;
+
+      const detect3DSupport = (): boolean => {
+        try {
+          if (typeof window.CSS === 'undefined' || typeof window.CSS.supports !== 'function') return false;
+          const hasCss3D =
+            window.CSS.supports('perspective', '1000px') &&
+            window.CSS.supports('transform-style', 'preserve-3d') &&
+            (window.CSS.supports('backface-visibility', 'hidden') ||
+              window.CSS.supports('-webkit-backface-visibility', 'hidden'));
+          if (!hasCss3D) return false;
+
+          const probe = document.createElement('div');
+          probe.style.cssText =
+            'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;transform-style:preserve-3d;transform:rotateY(45deg);';
+          document.body.appendChild(probe);
+          const cs = window.getComputedStyle(probe);
+          const ok = cs.transformStyle === 'preserve-3d' && cs.transform !== 'none';
+          probe.remove();
+          return ok;
+        } catch {
+          return false;
+        }
+      };
+
+      const canUse3D = detect3DSupport();
+
+      const syncControls = (idx: number) => {
+        prevBtn.disabled = idx <= 0;
+        nextBtn.disabled = idx >= spreads.length - 1;
+        counterEl.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(spreads.length).padStart(2, '0')}`;
+        dotBtns.forEach((btn, i) => {
+          const active = i === idx;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+      };
+
+      const renderStaticSpread = (idx: number) => {
+        const s = spreads[idx];
+        if (!s) return;
+        baseLeft.innerHTML = renderLeftPageHtml(s);
+        baseRight.innerHTML = renderRightPageHtml(s, idx, spreads.length);
+        syncControls(idx);
+      };
+
+      const resetFlipperClasses = () => {
+        flipper.classList.remove('is-mobile-flip', 'is-turning-next', 'is-turning-prev');
+      };
+
+      const goToSpread = (targetIndex: number) => {
+        if (targetIndex < 0 || targetIndex >= spreads.length) return;
+
+        // If an animation is currently running, finalize it immediately so rapid clicks never lock navigation
+        if (activeTurnCleanup) {
+          activeTurnCleanup();
+          activeTurnCleanup = null;
+        }
+
+        if (targetIndex === currentIndex) return;
+
+        if (prefersReducedMotion()) {
+          currentIndex = targetIndex;
+          renderStaticSpread(currentIndex);
+          return;
+        }
+
+        // Graceful fade fallback when browser lacks reliable 3D transform-style/backface-visibility
+        if (!canUse3D) {
+          currentIndex = targetIndex;
+          renderStaticSpread(currentIndex);
+          spreadEl.classList.remove('is-fade-turning');
+          void spreadEl.offsetWidth;
+          spreadEl.classList.add('is-fade-turning');
+
+          let completed = false;
+          const finishFade = () => {
+            if (completed) return;
+            completed = true;
+            window.clearTimeout(fadeTimer);
+            spreadEl.removeEventListener('animationend', onFadeEnd);
+            spreadEl.classList.remove('is-fade-turning');
+            if (activeTurnCleanup === finishFade) activeTurnCleanup = null;
+          };
+          const onFadeEnd = (e: AnimationEvent) => {
+            if (e.target === spreadEl) finishFade();
+          };
+          const fadeTimer = window.setTimeout(finishFade, 360);
+          spreadEl.addEventListener('animationend', onFadeEnd);
+          activeTurnCleanup = finishFade;
+          return;
+        }
+
+        const prevIndex = currentIndex;
+        const direction = targetIndex > prevIndex ? 'next' : 'prev';
+        const current = spreads[prevIndex];
+        const next = spreads[targetIndex];
+        const mobile = isMobileLayout();
+
+        // Update logical index and UI controls right away so navigation state stays responsive
+        currentIndex = targetIndex;
+        syncControls(currentIndex);
+
+        resetFlipperClasses();
+        flipper.removeAttribute('hidden');
+
+        if (mobile) {
+          if (direction === 'next') {
+            baseRight.innerHTML = renderRightPageHtml(next, targetIndex, spreads.length);
+            flipFront.innerHTML = renderRightPageHtml(current, prevIndex, spreads.length);
+            flipBack.innerHTML = '';
+            void flipper.offsetWidth;
+            flipper.classList.add('is-mobile-flip', 'is-turning-next');
+          } else {
+            baseRight.innerHTML = renderRightPageHtml(current, prevIndex, spreads.length);
+            flipFront.innerHTML = renderRightPageHtml(next, targetIndex, spreads.length);
+            flipBack.innerHTML = '';
+            void flipper.offsetWidth;
+            flipper.classList.add('is-mobile-flip', 'is-turning-prev');
+          }
+        } else {
+          if (direction === 'next') {
+            baseLeft.innerHTML = renderLeftPageHtml(current);
+            baseRight.innerHTML = renderRightPageHtml(next, targetIndex, spreads.length);
+            flipFront.innerHTML = renderRightPageHtml(current, prevIndex, spreads.length);
+            flipBack.innerHTML = renderLeftPageHtml(next);
+            void flipper.offsetWidth;
+            flipper.classList.add('is-turning-next');
+          } else {
+            baseLeft.innerHTML = renderLeftPageHtml(next);
+            baseRight.innerHTML = renderRightPageHtml(current, prevIndex, spreads.length);
+            flipFront.innerHTML = renderLeftPageHtml(current);
+            flipBack.innerHTML = renderRightPageHtml(next, targetIndex, spreads.length);
+            void flipper.offsetWidth;
+            flipper.classList.add('is-turning-prev');
+          }
+        }
+
+        const durationMs = mobile ? 540 : 740;
+        let finished = false;
+
+        const finishTurn = () => {
+          if (finished) return;
+          finished = true;
+          window.clearTimeout(safetyTimer);
+          flipper.removeEventListener('animationend', onAnimEnd);
+          flipper.setAttribute('hidden', '');
+          resetFlipperClasses();
+          renderStaticSpread(currentIndex);
+          if (activeTurnCleanup === finishTurn) activeTurnCleanup = null;
+        };
+
+        const onAnimEnd = (event: AnimationEvent) => {
+          if (event.target === flipper) {
+            finishTurn();
+          }
+        };
+
+        // Never depend solely on animationend/transitionend: guaranteed timeout safety fallback
+        const safetyTimer = window.setTimeout(finishTurn, durationMs + 90);
+        flipper.addEventListener('animationend', onAnimEnd);
+        activeTurnCleanup = finishTurn;
+
+        // If browser computed animation failed to start (e.g., none), resolve safely without stalling
+        if (window.getComputedStyle(flipper).animationName === 'none') {
+          finishTurn();
+        }
+      };
+
+      renderStaticSpread(0);
+
+      prevBtn.addEventListener('click', () => goToSpread(currentIndex - 1));
+      nextBtn.addEventListener('click', () => goToSpread(currentIndex + 1));
+
+      dotBtns.forEach((btn, idx) => {
+        btn.addEventListener('click', () => goToSpread(idx));
+      });
+
+      bookRoot.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          goToSpread(currentIndex + 1);
+        } else if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          goToSpread(currentIndex - 1);
+        }
+      });
+
+      let touchStartX = 0;
+      let touchStartY = 0;
+      spreadEl.addEventListener(
+        'touchstart',
+        (e) => {
+          touchStartX = e.changedTouches[0].clientX;
+          touchStartY = e.changedTouches[0].clientY;
+        },
+        { passive: true }
+      );
+      spreadEl.addEventListener(
+        'touchend',
+        (e) => {
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            if (dx < 0) goToSpread(currentIndex + 1);
+            else goToSpread(currentIndex - 1);
+          }
+        },
+        { passive: true }
+      );
+    };
+
+    const mountAllBooks = () => {
+      document.querySelectorAll('[data-book]').forEach((el) => {
+        initBook(el as HTMLElement);
       });
     };
 
-    const renderStaticSpread = (idx: number) => {
-      const s = spreads[idx];
-      baseLeft.innerHTML = renderLeftPageHtml(s);
-      baseRight.innerHTML = renderRightPageHtml(s, idx);
-      syncControls(idx);
-    };
-
-    const goToSpread = (targetIndex: number) => {
-      if (isAnimating || targetIndex === currentIndex || targetIndex < 0 || targetIndex >= spreads.length) {
-        return;
-      }
-
-      if (prefersReducedMotion) {
-        currentIndex = targetIndex;
-        renderStaticSpread(currentIndex);
-        return;
-      }
-
-      const direction = targetIndex > currentIndex ? 'next' : 'prev';
-      const current = spreads[currentIndex];
-      const next = spreads[targetIndex];
-
-      isAnimating = true;
-      prevBtn.disabled = true;
-      nextBtn.disabled = true;
-
-      const mobile = isMobileLayout();
-
-      flipper.className = 'book-flipper';
-      flipper.removeAttribute('hidden');
-
-      if (mobile) {
-        if (direction === 'next') {
-          baseRight.innerHTML = renderRightPageHtml(next, targetIndex);
-          flipFront.innerHTML = renderRightPageHtml(current, currentIndex);
-          flipBack.innerHTML = '';
-          flipper.classList.add('is-mobile-flip', 'is-turning-next');
-        } else {
-          baseRight.innerHTML = renderRightPageHtml(current, currentIndex);
-          flipFront.innerHTML = renderRightPageHtml(next, targetIndex);
-          flipBack.innerHTML = '';
-          flipper.classList.add('is-mobile-flip', 'is-turning-prev');
-        }
-      } else {
-        if (direction === 'next') {
-          baseLeft.innerHTML = renderLeftPageHtml(current);
-          baseRight.innerHTML = renderRightPageHtml(next, targetIndex);
-          flipFront.innerHTML = renderRightPageHtml(current, currentIndex);
-          flipBack.innerHTML = renderLeftPageHtml(next);
-          flipper.classList.add('is-turning-next');
-        } else {
-          baseLeft.innerHTML = renderLeftPageHtml(next);
-          baseRight.innerHTML = renderRightPageHtml(current, currentIndex);
-          flipFront.innerHTML = renderLeftPageHtml(current);
-          flipBack.innerHTML = renderRightPageHtml(next, targetIndex);
-          flipper.classList.add('is-turning-prev');
-        }
-      }
-
-      const durationMs = mobile ? 540 : 740;
-      window.setTimeout(() => {
-        currentIndex = targetIndex;
-        flipper.setAttribute('hidden', '');
-        flipper.className = 'book-flipper';
-        renderStaticSpread(currentIndex);
-        isAnimating = false;
-      }, durationMs);
-    };
-
-    renderStaticSpread(0);
-
-    prevBtn.addEventListener('click', () => goToSpread(currentIndex - 1));
-    nextBtn.addEventListener('click', () => goToSpread(currentIndex + 1));
-
-    dotBtns.forEach((btn, idx) => {
-      btn.addEventListener('click', () => goToSpread(idx));
-    });
-
-    bookRoot.addEventListener('keydown', (event) => {
-      if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        goToSpread(currentIndex + 1);
-      } else if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        goToSpread(currentIndex - 1);
-      }
-    });
-
-    let touchStartX = 0;
-    let touchStartY = 0;
-    spreadEl.addEventListener(
-      'touchstart',
-      (e) => {
-        touchStartX = e.changedTouches[0].clientX;
-        touchStartY = e.changedTouches[0].clientY;
-      },
-      { passive: true }
-    );
-    spreadEl.addEventListener(
-      'touchend',
-      (e) => {
-        const dx = e.changedTouches[0].clientX - touchStartX;
-        const dy = e.changedTouches[0].clientY - touchStartY;
-        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-          if (dx < 0) goToSpread(currentIndex + 1);
-          else goToSpread(currentIndex - 1);
-        }
-      },
-      { passive: true }
-    );
-  }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', mountAllBooks, { once: true });
+    } else {
+      mountAllBooks();
+    }
+    document.addEventListener('astro:page-load', mountAllBooks);
+  })();
 </script>
 
 <style>
@@ -541,14 +659,28 @@ const journalSpreads: JournalSpread[] = [
     height: 410px;
     display: grid;
     grid-template-columns: 1fr;
-    perspective: 2200px;
-    transform-style: preserve-3d;
+    perspective: 2400px;
+    touch-action: pan-y;
     background-color: #f4efe6;
     box-shadow: 0 4px 0 #ddd5c7, 0 8px 0 #cbc1b0;
   }
 
+  .book-spread.is-fade-turning .book-page {
+    animation: bookFadeTurn 260ms var(--ease-architectural);
+  }
+
+  @keyframes bookFadeTurn {
+    0% {
+      opacity: 0.35;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
   .book-page {
     position: relative;
+    z-index: 1;
     height: 100%;
     width: 100%;
     color: #141312;
@@ -778,8 +910,11 @@ const journalSpreads: JournalSpread[] = [
     width: 100%;
     height: 100%;
     transform-style: preserve-3d;
-    z-index: 10;
+    -webkit-transform-style: preserve-3d;
+    transform: translateZ(2px);
+    z-index: 25;
     pointer-events: none;
+    will-change: transform;
   }
 
   .book-flipper[hidden] {
@@ -795,8 +930,12 @@ const journalSpreads: JournalSpread[] = [
     color: #141312;
   }
 
+  .book-flipper__face--front {
+    transform: rotateY(0deg) translateZ(1px);
+  }
+
   .book-flipper__face--back {
-    transform: rotateY(180deg);
+    transform: rotateY(180deg) translateZ(1px);
   }
 
   .book-flipper.is-mobile-flip {
@@ -813,27 +952,27 @@ const journalSpreads: JournalSpread[] = [
 
   @keyframes mobileTurnNext {
     0% {
-      transform: rotateY(0deg);
+      transform: translateZ(2px) rotateY(0deg);
       box-shadow: 0 0 0 rgba(0, 0, 0, 0);
     }
     50% {
-      transform: rotateY(-92deg);
+      transform: translateZ(2px) rotateY(-92deg);
       box-shadow: -18px 8px 28px rgba(0, 0, 0, 0.42);
     }
     100% {
-      transform: rotateY(-170deg);
+      transform: translateZ(2px) rotateY(-170deg);
       opacity: 0;
     }
   }
 
   @keyframes mobileTurnPrev {
     0% {
-      transform: rotateY(-145deg);
+      transform: translateZ(2px) rotateY(-145deg);
       opacity: 0.25;
       box-shadow: -18px 8px 28px rgba(0, 0, 0, 0.35);
     }
     100% {
-      transform: rotateY(0deg);
+      transform: translateZ(2px) rotateY(0deg);
       opacity: 1;
       box-shadow: 0 0 0 rgba(0, 0, 0, 0);
     }
@@ -841,36 +980,38 @@ const journalSpreads: JournalSpread[] = [
 
   @keyframes desktopTurnNext {
     0% {
-      transform: rotateY(0deg);
+      transform: translateZ(2px) rotateY(0deg);
       box-shadow: 0 0 0 rgba(0, 0, 0, 0);
     }
     48% {
-      transform: rotateY(-88deg);
+      transform: translateZ(2px) rotateY(-88deg);
       box-shadow: -22px 12px 42px rgba(20, 19, 18, 0.38);
     }
     100% {
-      transform: rotateY(-180deg);
+      transform: translateZ(2px) rotateY(-180deg);
       box-shadow: 0 0 0 rgba(0, 0, 0, 0);
     }
   }
 
   @keyframes desktopTurnPrev {
     0% {
-      transform: rotateY(0deg);
+      transform: translateZ(2px) rotateY(0deg);
       box-shadow: 0 0 0 rgba(0, 0, 0, 0);
     }
     48% {
-      transform: rotateY(88deg);
+      transform: translateZ(2px) rotateY(88deg);
       box-shadow: 22px 12px 42px rgba(20, 19, 18, 0.38);
     }
     100% {
-      transform: rotateY(180deg);
+      transform: translateZ(2px) rotateY(180deg);
       box-shadow: 0 0 0 rgba(0, 0, 0, 0);
     }
   }
 
   /* Compact Grouped Navigation Controls */
   .book-controls {
+    position: relative;
+    z-index: 40;
     display: flex;
     flex-direction: column;
     align-items: center;
