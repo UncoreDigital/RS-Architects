@@ -1,0 +1,45 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import JournalEditorForm from '../../../components/admin/JournalEditorForm.astro';
+
+const adminUser = Astro.locals.adminUser;
+if (!adminUser) {
+  return Astro.redirect('/admin/login');
+}
+---
+
+<AdminLayout title="New Journal Article — RS Architects Admin" activeNav="journal" userEmail={adminUser.email ?? ''}>
+  <header class="page-head">
+    <div>
+      <a href="/admin/journal" class="back-link">&larr; Back to Journal</a>
+      <h1 class="section-heading page-head__title">Create New Journal Article</h1>
+    </div>
+  </header>
+
+  <JournalEditorForm mode="create" />
+</AdminLayout>
+
+<style>
+  .page-head {
+    margin-bottom: 1.75rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--rule-hairline-strong);
+  }
+
+  .back-link {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .back-link:hover {
+    color: var(--accent-rust);
+  }
+
+  .page-head__title {
+    margin-top: 0.6rem;
+    font-size: clamp(1.85rem, 3vw, 2.5rem);
+  }
+</style>

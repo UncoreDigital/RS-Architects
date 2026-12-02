@@ -120,10 +120,10 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       {
         id: 'prj-3',
         code: '03.3',
-        question: 'Are the projects shown in the online portfolio all built works?',
+        question: 'Can architectural studies be adapted to specific plot sizes and site conditions?',
         answer:
-          'Projects currently marked as Concept Study in the portfolio are demonstration studies illustrating how the studio thinks about form, materials, light, and spatial planning. Real built documentation and updates are published through the studio CMS as completed.',
-        detailNote: 'Portfolio Transparency',
+          'Yes. Every residential or commercial brief is developed specifically around individual plot dimensions, sun orientation, prevailing breeze, and client program rather than repeating a template.',
+        detailNote: 'Site-Specific Design',
       },
     ],
   },

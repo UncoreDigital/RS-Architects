@@ -1,0 +1,116 @@
+---
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import JournalEditorForm from '../../../../components/admin/JournalEditorForm.astro';
+import type { JournalArticleRow } from '../../../../types/database';
+
+const adminUser = Astro.locals.adminUser;
+const supabase = Astro.locals.supabase;
+
+if (!adminUser || !supabase) {
+  return Astro.redirect('/admin/login');
+}
+
+const { id } = Astro.params;
+const { data: article, error } = id
+  ? await supabase.from('journal_articles').select('*').eq('id', id).maybeSingle()
+  : { data: null, error: null };
+
+if (!article) {
+  Astro.response.status = 404;
+}
+
+const savedParam = Astro.url.searchParams.get('saved') === '1';
+---
+
+<AdminLayout
+  title={article ? `Edit: ${article.title} — RS Architects Admin` : 'Article Not Found — Admin'}
+  activeNav="journal"
+  userEmail={adminUser.email ?? ''}
+>
+  <header class="page-head">
+    <div>
+      <a href="/admin/journal" class="back-link">&larr; Back to Journal</a>
+      <h1 class="section-heading page-head__title">
+        {article ? `Edit: ${article.title}` : 'Article Not Found'}
+      </h1>
+    </div>
+
+    {article && article.status === 'published' && (
+      <a href={`/journal/${article.slug}`} target="_blank" rel="noopener noreferrer" class="btn-editorial">
+        <span>View Public Article &nearr;</span>
+      </a>
+    )}
+  </header>
+
+  {savedParam && (
+    <div class="edit-saved" role="status">Article changes have been saved.</div>
+  )}
+
+  {error && (
+    <div class="edit-error" role="alert">Error loading article: {error.message}</div>
+  )}
+
+  {article ? (
+    <JournalEditorForm mode="edit" article={article as JournalArticleRow} />
+  ) : (
+    <div class="edit-missing">
+      <p>The requested journal article record does not exist.</p>
+      <a href="/admin/journal" class="btn-editorial">Return to Journal</a>
+    </div>
+  )}
+</AdminLayout>
+
+<style>
+  .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--rule-hairline-strong);
+  }
+
+  .back-link {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .back-link:hover {
+    color: var(--accent-rust);
+  }
+
+  .page-head__title {
+    margin-top: 0.6rem;
+    font-size: clamp(1.85rem, 3vw, 2.5rem);
+  }
+
+  .edit-saved {
+    padding: 0.85rem 1.2rem;
+    background-color: #eaf4ec;
+    border-left: 3px solid #2d6a4f;
+    color: #143625;
+    margin-bottom: 1.25rem;
+  }
+
+  .edit-error {
+    padding: 0.9rem 1.2rem;
+    background-color: #f9eae8;
+    border-left: 3px solid #9e2a2b;
+    color: #5b1415;
+    margin-bottom: 1.5rem;
+  }
+
+  .edit-missing {
+    background-color: var(--surface-elevated);
+    border: 1px solid var(--rule-hairline-strong);
+    padding: 2rem;
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+  }
+</style>

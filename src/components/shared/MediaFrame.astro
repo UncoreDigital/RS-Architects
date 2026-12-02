@@ -34,10 +34,9 @@ const {
     class="media-frame__img"
   />
 
-  {(specCode || isDemo) && (
+  {specCode && (
     <div class="media-frame__overlay">
-      {specCode && <span class="media-frame__badge">{specCode}</span>}
-      {isDemo && <span class="media-frame__demo">Concept Study</span>}
+      <span class="media-frame__badge">{specCode}</span>
     </div>
   )}
 
@@ -72,22 +71,22 @@ const {
   }
 
   @media (hover: hover) and (pointer: fine) {
-    :global(.card-zoom:hover) .media-frame,
-    :global(.card-zoom:focus-within) .media-frame,
+    :global(.card-zoom__media:hover) .media-frame,
+    :global(.card-zoom__media:focus-visible) .media-frame,
     .media-frame:hover {
       border-color: var(--accent-rust);
     }
 
-    :global(.card-zoom:hover) .media-frame__img,
-    :global(.card-zoom:focus-within) .media-frame__img,
+    :global(.card-zoom__media:hover) .media-frame__img,
+    :global(.card-zoom__media:focus-visible) .media-frame__img,
     .media-frame:hover .media-frame__img {
       transform: scale(1.045);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :global(.card-zoom:hover) .media-frame__img,
-    :global(.card-zoom:focus-within) .media-frame__img,
+    :global(.card-zoom__media:hover) .media-frame__img,
+    :global(.card-zoom__media:focus-visible) .media-frame__img,
     .media-frame:hover .media-frame__img {
       transform: none !important;
     }

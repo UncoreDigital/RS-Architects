@@ -1,16 +1,14 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import NewsletterForm from '../../components/shared/NewsletterForm.astro';
-import { JOURNAL_ARTICLES, JOURNAL_CATEGORIES } from '../../data/journalArticles';
+import { getPublicJournalArticles } from '../../lib/journal';
 
+const { articles } = await getPublicJournalArticles();
+
+const categories = ['All', ...Array.from(new Set(articles.map((article) => article.category)))];
 const initialCategoryParam = Astro.url.searchParams.get('category');
-const categories = JOURNAL_CATEGORIES.filter(
-  (cat) => cat === 'All' || JOURNAL_ARTICLES.some((article) => article.category === cat)
-);
 const initialCategory =
-  initialCategoryParam && categories.includes(initialCategoryParam as (typeof categories)[number])
-    ? initialCategoryParam
-    : 'All';
+  initialCategoryParam && categories.includes(initialCategoryParam) ? initialCategoryParam : 'All';
 ---
 
 <BaseLayout
@@ -25,12 +23,12 @@ const initialCategory =
         <p class="eyebrow">
           <span>Studio Journal</span>
         </p>
-        <span class="journal-hero__issue">{JOURNAL_ARTICLES.length} Published Essays</span>
+        <span class="journal-hero__issue">{articles.length} Published Essays</span>
       </div>
 
       <div class="journal-hero__grid">
         <h1 class="journal-hero__title">
-          Notes on <em>architecture,</em> daylight, and tactile craft.
+          Notes on architecture, <span class="script-accent">daylight,</span> and tactile craft.
         </h1>
         <p class="journal-hero__lead">
           Essays and field observations from RS Architects examining how light, proportion, climate, and natural
@@ -47,9 +45,7 @@ const initialCategory =
       <div class="journal-filters__list" role="group" aria-label="Essay categories">
         {categories.map((cat) => {
           const count =
-            cat === 'All'
-              ? JOURNAL_ARTICLES.length
-              : JOURNAL_ARTICLES.filter((article) => article.category === cat).length;
+            cat === 'All' ? articles.length : articles.filter((article) => article.category === cat).length;
           const active = initialCategory === cat;
           return (
             <button
@@ -71,7 +67,7 @@ const initialCategory =
   <section class="journal-blog section-pad">
     <div class="container">
       <div class="journal-grid" data-journal-grid>
-        {JOURNAL_ARTICLES.map((article) => {
+        {articles.map((article) => {
           const visible = initialCategory === 'All' || article.category === initialCategory;
           return (
             <article
@@ -211,10 +207,6 @@ const initialCategory =
     line-height: 1.03;
     letter-spacing: -0.025em;
     max-width: 17ch;
-  }
-
-  .journal-hero__title em {
-    font-style: italic;
   }
 
   .journal-hero__lead {
@@ -414,8 +406,8 @@ const initialCategory =
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .blog-entry:hover .blog-entry__media,
-    .blog-entry:focus-within .blog-entry__media {
+    .blog-entry__media:hover,
+    .blog-entry__media:focus-visible {
       border-color: var(--accent-rust);
     }
   }

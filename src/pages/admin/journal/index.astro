@@ -1,0 +1,526 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { formatJournalDate } from '../../../lib/journal';
+import { resolveMediaUrl } from '../../../lib/supabase';
+import type { JournalArticleRow } from '../../../types/database';
+
+const adminUser = Astro.locals.adminUser;
+const supabase = Astro.locals.supabase;
+
+if (!adminUser || !supabase) {
+  return Astro.redirect('/admin/login');
+}
+
+const { data, error } = await supabase
+  .from('journal_articles')
+  .select('*')
+  .order('published_date', { ascending: false })
+  .order('created_at', { ascending: false });
+
+const articles = (data ?? []) as JournalArticleRow[];
+const isMissingTable = Boolean(error && (error.code === 'PGRST205' || error.code === '42P01'));
+---
+
+<AdminLayout title="Manage Journal — RS Architects Admin" activeNav="journal" userEmail={adminUser.email ?? ''}>
+  <header class="mgr-header">
+    <div>
+      <p class="eyebrow">
+        <span class="eyebrow__index">CMS</span>
+        <span>Editorial Journal</span>
+      </p>
+      <h1 class="section-heading mgr-header__title">Journal Articles ({articles.length})</h1>
+    </div>
+
+    <div class="mgr-header__actions">
+      <a href="/admin/journal/new" class="btn-editorial btn-editorial--rust">
+        <span>+ Add New Article</span>
+      </a>
+    </div>
+  </header>
+
+  <p class="mgr-feedback" role="status" aria-live="polite" hidden data-mgr-feedback></p>
+
+  {isMissingTable ? (
+    <section class="mgr-setup-card" role="alert">
+      <h2>Database Setup Required: <code>journal_articles</code></h2>
+      <p>
+        The <code>journal_articles</code> table does not exist in your Supabase project yet. Run the migration script at
+        <code>supabase/migrations/003_journal_articles.sql</code> inside your Supabase SQL Editor to enable creating,
+        editing, and publishing studio articles.
+      </p>
+    </section>
+  ) : error ? (
+    <div class="mgr-error" role="alert">
+      Error loading articles: {error.message}
+    </div>
+  ) : (
+    <>
+      <div class="mgr-toolbar">
+        <div class="mgr-tabs" role="group" aria-label="Filter articles by status">
+          {['all', 'published', 'draft'].map((status) => (
+            <button
+              type="button"
+              class:list={['tab-btn', { 'is-active': status === 'all' }]}
+              data-status-filter={status}
+            >
+              {status}
+            </button>
+          ))}
+        </div>
+
+        <div class="mgr-search">
+          <label for="jrn-search-input" class="sr-only">Search articles</label>
+          <input id="jrn-search-input" type="search" placeholder="Search title, category, author..." data-search-input />
+        </div>
+      </div>
+
+      {articles.length === 0 ? (
+        <div class="mgr-empty">
+          <p>No CMS journal articles have been created yet. Create your first article to publish to the public Journal.</p>
+          <a href="/admin/journal/new" class="btn-editorial btn-editorial--rust">+ Add New Article</a>
+        </div>
+      ) : (
+        <div class="mgr-table-wrap">
+          <table class="mgr-table">
+            <thead>
+              <tr>
+                <th>Article</th>
+                <th>Category / Author</th>
+                <th>Published Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {articles.map((article) => (
+                <tr
+                  data-article-row
+                  data-id={article.id}
+                  data-status={article.status}
+                  data-search={`${article.title} ${article.category} ${article.author} ${article.slug}`.toLowerCase()}
+                >
+                  <td>
+                    <div class="art-cell">
+                      <img
+                        src={
+                          article.cover_image_path
+                            ? resolveMediaUrl(article.cover_image_path)
+                            : '/images/demo/studio-atelier.jpg'
+                        }
+                        alt={article.cover_alt_text || article.title}
+                        class="art-cell__img"
+                        width="72"
+                        height="48"
+                      />
+                      <div>
+                        <a href={`/admin/journal/${article.id}/edit`} class="art-cell__title">{article.title}</a>
+                        <span class="art-cell__slug">/journal/{article.slug}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span>{article.category}</span>
+                    <span class="art-cell__sub">{article.author}</span>
+                  </td>
+                  <td>
+                    <span>{formatJournalDate(article.published_date || article.created_at)}</span>
+                  </td>
+                  <td>
+                    <div class="status-cell">
+                      <span class:list={['status-badge', `status-badge--${article.status}`]} data-status-badge>
+                        {article.status}
+                      </span>
+                      <select
+                        aria-label={`Publication status for ${article.title}`}
+                        class="inline-select"
+                        data-inline-status={article.id}
+                      >
+                        <option value="draft" selected={article.status === 'draft'}>Draft</option>
+                        <option value="published" selected={article.status === 'published'}>Published</option>
+                      </select>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="row-actions">
+                      <a href={`/admin/journal/${article.id}/edit`} class="action-link">Edit</a>
+                      {article.status === 'published' && (
+                        <a
+                          href={`/journal/${article.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="action-link"
+                          data-view-link
+                        >
+                          View &nearr;
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        class="action-delete"
+                        data-delete-article={article.id}
+                        data-title={article.title}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  )}
+</AdminLayout>
+
+<script>
+  const feedbackEl = document.querySelector('[data-mgr-feedback]') as HTMLElement | null;
+  const filterBtns = document.querySelectorAll('[data-status-filter]');
+  const searchInput = document.querySelector('[data-search-input]') as HTMLInputElement | null;
+  const rows = Array.from(document.querySelectorAll('[data-article-row]')) as HTMLElement[];
+
+  let activeStatus = 'all';
+  let activeSearch = '';
+
+  const showFeedback = (message: string, isError = false) => {
+    if (!feedbackEl) return;
+    feedbackEl.textContent = message;
+    feedbackEl.classList.toggle('is-error', isError);
+    feedbackEl.removeAttribute('hidden');
+  };
+
+  const applyFilters = () => {
+    rows.forEach((row) => {
+      const status = row.dataset.status || '';
+      const searchText = row.dataset.search || '';
+      const matchStatus = activeStatus === 'all' || status === activeStatus;
+      const matchSearch = !activeSearch || searchText.includes(activeSearch);
+      if (matchStatus && matchSearch) row.removeAttribute('hidden');
+      else row.setAttribute('hidden', '');
+    });
+  };
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeStatus = btn.getAttribute('data-status-filter') || 'all';
+      filterBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+      applyFilters();
+    });
+  });
+
+  searchInput?.addEventListener('input', () => {
+    activeSearch = searchInput.value.trim().toLowerCase();
+    applyFilters();
+  });
+
+  document.querySelectorAll('[data-inline-status]').forEach((selectEl) => {
+    selectEl.addEventListener('change', async () => {
+      const select = selectEl as HTMLSelectElement;
+      const id = select.dataset.inlineStatus;
+      const status = select.value;
+      if (!id) return;
+
+      const res = await fetch(`/api/admin/journal/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showFeedback(data.error || 'Failed to update status.', true);
+        return;
+      }
+
+      const row = select.closest('[data-article-row]') as HTMLElement | null;
+      if (row) {
+        row.dataset.status = status;
+        const badge = row.querySelector('[data-status-badge]');
+        if (badge) {
+          badge.className = `status-badge status-badge--${status}`;
+          badge.textContent = status;
+        }
+      }
+      applyFilters();
+      showFeedback(`Article status updated to "${status}".`);
+    });
+  });
+
+  document.querySelectorAll('[data-delete-article]').forEach((btnEl) => {
+    btnEl.addEventListener('click', async () => {
+      const btn = btnEl as HTMLButtonElement;
+      const id = btn.dataset.deleteArticle;
+      const title = btn.dataset.title || 'this article';
+      if (!id) return;
+
+      if (!window.confirm(`Permanently delete "${title}"? This removes the article and its cover image from storage.`)) {
+        return;
+      }
+
+      btn.disabled = true;
+      const res = await fetch(`/api/admin/journal/${id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        btn.disabled = false;
+        showFeedback(data.error || 'Unable to delete article.', true);
+        return;
+      }
+
+      btn.closest('[data-article-row]')?.remove();
+      showFeedback(`Deleted "${title}".`);
+    });
+  });
+</script>
+
+<style>
+  .mgr-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--rule-hairline-strong);
+  }
+
+  .mgr-header__title {
+    margin-top: 0.5rem;
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+  }
+
+  .mgr-feedback {
+    padding: 0.85rem 1.1rem;
+    margin-bottom: 1.25rem;
+    background-color: #eaf4ec;
+    border-left: 3px solid #2d6a4f;
+    color: #143625;
+    font-size: 0.9rem;
+  }
+
+  .mgr-feedback.is-error,
+  .mgr-error {
+    padding: 0.9rem 1.2rem;
+    margin-bottom: 1.25rem;
+    background-color: #f9eae8;
+    border-left: 3px solid #9e2a2b;
+    color: #5b1415;
+  }
+
+  .mgr-setup-card {
+    background-color: var(--surface-elevated);
+    border: 1px solid rgba(200, 90, 23, 0.45);
+    padding: 1.75rem;
+    display: grid;
+    gap: 0.85rem;
+  }
+
+  .mgr-setup-card h2 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 1.5rem;
+    margin: 0;
+  }
+
+  .mgr-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .mgr-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .tab-btn {
+    background: var(--surface-elevated);
+    border: 1px solid var(--rule-hairline-strong);
+    padding: 0.45rem 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    color: var(--ink-secondary);
+  }
+
+  .tab-btn.is-active {
+    background-color: var(--accent-rust);
+    border-color: var(--accent-rust);
+    color: var(--ink-ivory);
+  }
+
+  .mgr-search input {
+    min-width: 240px;
+    padding: 0.5rem 0.8rem;
+    border: 1px solid var(--rule-hairline-strong);
+    background-color: var(--surface-elevated);
+    color: var(--ink-primary);
+    font-size: 0.875rem;
+  }
+
+  .mgr-empty {
+    background-color: var(--surface-elevated);
+    border: 1px solid var(--rule-hairline-strong);
+    padding: 2.5rem;
+    display: grid;
+    gap: 1.25rem;
+    justify-items: start;
+  }
+
+  .mgr-table-wrap {
+    background-color: var(--surface-elevated);
+    border: 1px solid var(--rule-hairline-strong);
+    overflow-x: auto;
+  }
+
+  .mgr-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+
+  .mgr-table th {
+    text-align: left;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--rule-hairline-strong);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    background-color: var(--surface-parchment);
+  }
+
+  .mgr-table td {
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--rule-hairline);
+    vertical-align: middle;
+  }
+
+  .mgr-table tr[hidden] {
+    display: none;
+  }
+
+  .art-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    min-width: 220px;
+  }
+
+  .art-cell__img {
+    width: 72px;
+    height: 48px;
+    object-fit: cover;
+    border: 1px solid var(--rule-hairline-strong);
+    flex-shrink: 0;
+  }
+
+  .art-cell__title {
+    display: block;
+    font-family: var(--font-serif);
+    font-size: 1.15rem;
+    font-weight: 500;
+    color: var(--ink-primary);
+  }
+
+  .art-cell__title:hover {
+    color: var(--accent-rust);
+  }
+
+  .art-cell__slug,
+  .art-cell__sub {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+  }
+
+  .status-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    align-items: flex-start;
+  }
+
+  .status-badge {
+    display: inline-block;
+    padding: 0.18rem 0.55rem;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: 1px solid var(--rule-hairline-strong);
+  }
+
+  .status-badge--published {
+    background-color: rgba(45, 106, 79, 0.14);
+    border-color: rgba(45, 106, 79, 0.45);
+    color: #2d6a4f;
+  }
+
+  .status-badge--draft {
+    background-color: rgba(200, 90, 23, 0.12);
+    border-color: rgba(200, 90, 23, 0.4);
+    color: var(--accent-rust);
+  }
+
+  .inline-select {
+    padding: 0.32rem 0.55rem;
+    border: 1px solid var(--rule-hairline-strong);
+    background-color: var(--surface-parchment);
+    color: var(--ink-primary);
+    font-size: 0.8rem;
+  }
+
+  .row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .action-link,
+  .action-delete {
+    padding: 0.35rem 0.65rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 1px solid var(--rule-hairline-strong);
+    background: transparent;
+    cursor: pointer;
+    color: var(--ink-primary);
+  }
+
+  .action-link:hover {
+    border-color: var(--accent-rust);
+    color: var(--accent-rust);
+  }
+
+  .action-delete {
+    color: #9e2a2b;
+    border-color: rgba(158, 42, 43, 0.3);
+  }
+
+  .action-delete:hover {
+    background-color: #9e2a2b;
+    color: #fff;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+</style>

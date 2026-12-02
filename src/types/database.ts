@@ -63,6 +63,40 @@ export interface NewsletterSubscriberRow {
   created_at: string;
 }
 
+export type JournalStatus = 'draft' | 'published';
+
+export interface JournalArticleRow {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  content: string;
+  category: string;
+  cover_image_path: string | null;
+  cover_alt_text: string | null;
+  author: string;
+  status: JournalStatus;
+  published_date: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PublicJournalArticle {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  publishedAt: string;
+  publishedLabel: string;
+  author: string;
+  coverImage: string;
+  coverAlt: string;
+  excerpt: string;
+  contentHtml: string;
+  readingMinutes: number;
+  keyTakeaway?: string;
+}
+
 export interface PublicMediaItem {
   id: string;
   storagePath: string;

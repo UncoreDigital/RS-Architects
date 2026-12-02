@@ -48,7 +48,7 @@ const approachPillars = [
 
       <div class="services-hero__grid">
         <h1 class="services-hero__title">
-          Thoughtful guidance from <em>first sketch</em> to built detail.
+          Thoughtful guidance from <span class="script-accent">first sketch</span> to built detail.
         </h1>
         <p class="services-hero__lead">
           Led by Roshan Shah, RS Architects works across architecture, interiors, site planning, and renovation,
@@ -67,7 +67,7 @@ const approachPillars = [
             <span>How We Work</span>
           </p>
           <h2 class="section-heading approach-head__title">
-            Clear stages, quiet <em>precision.</em>
+            Clear stages, quiet <span class="script-accent script-accent--ink">precision.</span>
           </h2>
         </div>
         <p class="approach-head__note">
@@ -113,23 +113,20 @@ const approachPillars = [
           >
             <div class="container">
               <div class:list={['service-split', { 'service-split--reverse': isReversed }]} data-reveal>
-                <div class="service-split__media card-zoom">
+                <div class="service-split__media">
                   <div class="card-zoom__media">
                     <MediaFrame
                       src={service.image}
                       alt={service.imageAlt}
                       ratio="16 / 10"
                       tone={isReversed ? 'plaster' : 'stone'}
-                      isDemo={true}
                     />
                   </div>
                 </div>
 
                 <div class="service-split__content">
                   <div class="service-split__meta">
-                    <span class="service-split__num">{service.number}</span>
-                    <span class="service-split__divider" aria-hidden="true">/</span>
-                    <span class="service-split__tag">Studio Service</span>
+                    <span class="service-split__tag">Studio Practice</span>
                   </div>
 
                   <h3 class="service-split__title">{service.title}</h3>

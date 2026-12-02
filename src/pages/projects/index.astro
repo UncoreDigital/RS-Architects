@@ -50,13 +50,13 @@ let visibleSeq = 0;
 
       <div class="archive-hero__grid">
         <h1 class="archive-hero__title">
-          Architectural studies across <em>homes, workplaces,</em> and shared spaces.
+          Architectural studies across <span class="script-accent">homes,</span> workplaces, and shared spaces.
         </h1>
         <div class="archive-hero__meta">
           <p class="archive-hero__desc">
             {error
               ? error
-              : 'Selected visual portfolio of residential, commercial, interior, and renovation studies. Select any work to open its full architectural dossier.'}
+              : 'Selected visual portfolio of residential, commercial, interior, and renovation works. Select any project to open its full architectural dossier.'}
           </p>
         </div>
       </div>
@@ -106,11 +106,10 @@ let visibleSeq = 0;
               const isVisible = initialCategory === 'All' || project.category === initialCategory;
               const slot = isVisible ? visibleSeq % 4 : 0;
               if (isVisible) visibleSeq += 1;
-              const displayNum = isVisible ? String(visibleSeq).padStart(2, '0') : '';
 
               return (
                 <article
-                  class="portfolio-piece card-zoom"
+                  class="portfolio-piece"
                   data-project-card
                   data-category={project.category}
                   data-gallery-slot={String(slot)}
@@ -122,13 +121,11 @@ let visibleSeq = 0;
                       alt={project.coverAltText}
                       ratio="16 / 10"
                       tone="charcoal"
-                      isDemo={project.isDemo}
                     />
                   </a>
 
                   <div class="portfolio-piece__caption">
                     <div class="portfolio-piece__meta">
-                      <span class="portfolio-piece__num" data-project-num>{displayNum}</span>
                       <span class="portfolio-piece__cat">{project.category}</span>
                       {project.location && (
                         <>
@@ -139,7 +136,7 @@ let visibleSeq = 0;
                     </div>
 
                     <div class="portfolio-piece__title-row">
-                      <h2 class="portfolio-piece__title card-zoom__title">
+                      <h2 class="portfolio-piece__title">
                         <a href={`/projects/${project.slug}`}>{project.title}</a>
                       </h2>
                       <a
@@ -208,16 +205,12 @@ let visibleSeq = 0;
     cards.forEach((card) => {
       const cardCat = card.getAttribute('data-category');
       const matches = category === 'All' || cardCat === category;
-      const numEl = card.querySelector('[data-project-num]');
 
       if (matches) {
         const slot = visibleCount % 4;
         visibleCount += 1;
         card.removeAttribute('hidden');
         card.setAttribute('data-gallery-slot', String(slot));
-        if (numEl) {
-          numEl.textContent = String(visibleCount).padStart(2, '0');
-        }
       } else {
         card.setAttribute('hidden', '');
       }
@@ -480,24 +473,15 @@ let visibleSeq = 0;
     line-height: 1.12;
   }
 
+  .portfolio-piece__title a:hover {
+    color: var(--accent-rust);
+  }
+
   .portfolio-piece__arrow {
     font-family: var(--font-mono);
     font-size: 0.9rem;
     color: var(--accent-rust);
     flex-shrink: 0;
-    transition: transform var(--duration-fast) var(--ease-architectural);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .portfolio-piece:hover .portfolio-piece__caption,
-    .portfolio-piece:focus-within .portfolio-piece__caption {
-      border-top-color: var(--accent-rust);
-    }
-
-    .portfolio-piece:hover .portfolio-piece__arrow,
-    .portfolio-piece:focus-within .portfolio-piece__arrow {
-      transform: translateX(4px);
-    }
   }
 
   .catalogue-empty,

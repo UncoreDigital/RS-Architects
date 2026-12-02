@@ -10,10 +10,43 @@ import { STUDIO_TEAM_MEMBERS } from '../../data/teamMembers';
   description="Meet founder Roshan Shah and the architecture and design team at RS Architects."
   headerTheme="light"
 >
-  <!-- 1. Exact Founder Section from Homepage -->
-  <FounderSection topOffset={true} />
+  <!-- Editorial Studio Landing Header -->
+  <section class="studio-landing drafting-grid" aria-labelledby="studio-landing-heading">
+    <div class="container studio-landing__inner">
+      <div class="studio-landing__datum-row">
+        <p class="eyebrow">
+          <span>The Studio</span>
+        </p>
+        <div class="studio-landing__coords" aria-hidden="true">
+          <span>PRACTICE BRIEF</span>
+          <span class="studio-landing__scale"></span>
+          <span>ELEV. +0.00</span>
+        </div>
+      </div>
 
-  <!-- 2. Team Members Section (4 Additional Profiles in One Horizontal Row on Desktop) -->
+      <div class="studio-landing__split">
+        <h1 id="studio-landing-heading" class="studio-landing__title">
+          Architecture shaped by <span class="script-accent">quiet</span> proportion and enduring craft.
+        </h1>
+
+        <div class="studio-landing__aside">
+          <div class="studio-landing__mark" aria-hidden="true">
+            <span class="studio-landing__tick"></span>
+            <span class="studio-landing__axis-label">SPATIAL DISCIPLINE</span>
+          </div>
+          <p class="studio-landing__lead">
+            Led by Roshan Shah, RS Architects is an architectural and interior practice attentive to natural light,
+            passive comfort, raw mineral surfaces, and how people inhabit places over time.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. Exact Founder Section from Homepage -->
+  <FounderSection />
+
+  <!-- 2. Team Members Section (4 Profiles in One Horizontal Row on Desktop) -->
   <section id="team" class="studio-team section-pad" aria-labelledby="studio-team-heading">
     <div class="container studio-team__inner">
       <header class="studio-team__header" data-reveal>
@@ -21,9 +54,9 @@ import { STUDIO_TEAM_MEMBERS } from '../../data/teamMembers';
           <p class="eyebrow">
             <span>The Studio Team</span>
           </p>
-          <h1 id="studio-team-heading" class="section-heading studio-team__title">
+          <h2 id="studio-team-heading" class="section-heading studio-team__title">
             Architects &amp; designers behind <em>every detail.</em>
-          </h1>
+          </h2>
         </div>
         <p class="studio-team__lead">
           Working alongside Principal Architect Roshan Shah across planning, interiors, technical drawing, and site
@@ -33,12 +66,7 @@ import { STUDIO_TEAM_MEMBERS } from '../../data/teamMembers';
 
       <div class="team-row">
         {STUDIO_TEAM_MEMBERS.map((member, idx) => (
-          <article class="team-card card-zoom" data-reveal>
-            <div class="team-card__top">
-              <span class="team-card__num">{member.number}</span>
-              <span class="team-card__rule" aria-hidden="true"></span>
-            </div>
-
+          <article class="team-card" data-reveal>
             <div class="team-card__media card-zoom__media">
               <MediaFrame
                 src={member.image}
@@ -49,7 +77,7 @@ import { STUDIO_TEAM_MEMBERS } from '../../data/teamMembers';
             </div>
 
             <div class="team-card__info">
-              <h2 class="team-card__name card-zoom__title">{member.name}</h2>
+              <h3 class="team-card__name">{member.name}</h3>
               <p class="team-card__role">{member.role}</p>
               <p class="team-card__bio">{member.bio}</p>
             </div>
@@ -61,6 +89,108 @@ import { STUDIO_TEAM_MEMBERS } from '../../data/teamMembers';
 </BaseLayout>
 
 <style>
+  /* Editorial Studio Landing Header */
+  .studio-landing {
+    position: relative;
+    background-color: var(--surface-plaster);
+    background-image: var(--canvas-bg-plaster);
+    background-size: 640px auto;
+    background-repeat: repeat;
+    padding-top: calc(var(--header-height) + clamp(2.25rem, 4.5vw, 3.75rem));
+    padding-bottom: clamp(2.25rem, 4.5vw, 3.5rem);
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .studio-landing__inner {
+    display: grid;
+    gap: clamp(1.35rem, 2.5vw, 2rem);
+  }
+
+  .studio-landing__datum-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .studio-landing__coords {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    color: var(--ink-muted);
+  }
+
+  .studio-landing__scale {
+    display: inline-block;
+    width: 48px;
+    height: 6px;
+    border-bottom: 1px solid var(--accent-rust);
+    background-image: repeating-linear-gradient(
+      to right,
+      var(--rule-hairline-strong) 0,
+      var(--rule-hairline-strong) 1px,
+      transparent 1px,
+      transparent 10px
+    );
+  }
+
+  .studio-landing__split {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(1.5rem, 3.5vw, 3.5rem);
+    align-items: end;
+    padding-top: 0.4rem;
+    border-top: 1px solid rgba(200, 90, 23, 0.35);
+  }
+
+  .studio-landing__title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(2.5rem, 5.2vw, 4.75rem);
+    line-height: 1.01;
+    letter-spacing: -0.025em;
+    max-width: 15ch;
+    padding-top: 0.75rem;
+  }
+
+  .studio-landing__aside {
+    display: grid;
+    gap: 0.75rem;
+    padding-left: 1.15rem;
+    border-left: 1px solid var(--rule-hairline-strong);
+    max-width: 34rem;
+  }
+
+  .studio-landing__mark {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .studio-landing__tick {
+    width: 14px;
+    height: 1px;
+    background-color: var(--accent-rust);
+  }
+
+  .studio-landing__axis-label {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.14em;
+    color: var(--accent-rust);
+  }
+
+  .studio-landing__lead {
+    font-size: var(--text-lead);
+    line-height: 1.55;
+    color: var(--ink-secondary);
+  }
+
+  /* Team Members Band */
   .studio-team {
     background-color: var(--surface-plaster);
     background-image: var(--canvas-bg-plaster);
@@ -109,28 +239,6 @@ import { STUDIO_TEAM_MEMBERS } from '../../data/teamMembers';
     min-width: 0;
   }
 
-  .team-card__top {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-  }
-
-  .team-card__num {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.14em;
-    color: var(--accent-rust);
-    font-weight: 500;
-    flex-shrink: 0;
-  }
-
-  .team-card__rule {
-    height: 1px;
-    flex: 1;
-    background-color: var(--rule-hairline-strong);
-    transition: background-color var(--duration-fast) var(--ease-architectural);
-  }
-
   .team-card__media {
     width: 100%;
     overflow: hidden;
@@ -144,7 +252,6 @@ import { STUDIO_TEAM_MEMBERS } from '../../data/teamMembers';
     padding-top: 0.25rem;
     padding-bottom: 0.85rem;
     border-bottom: 1px solid var(--rule-hairline);
-    transition: border-color var(--duration-fast) var(--ease-architectural);
   }
 
   .team-card__name {
@@ -171,23 +278,17 @@ import { STUDIO_TEAM_MEMBERS } from '../../data/teamMembers';
     color: var(--ink-secondary);
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .team-card:hover .team-card__rule,
-    .team-card:focus-within .team-card__rule {
-      background-color: var(--accent-rust);
-    }
-
-    .team-card:hover .team-card__info,
-    .team-card:focus-within .team-card__info {
-      border-bottom-color: var(--accent-rust);
-    }
-  }
-
   /* Tablet: 2 columns cleanly without squeezing */
   @media (min-width: 600px) {
     .team-row {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 2rem 1.5rem;
+    }
+  }
+
+  @media (min-width: 900px) {
+    .studio-landing__split {
+      grid-template-columns: 1.3fr 0.7fr;
     }
   }
 

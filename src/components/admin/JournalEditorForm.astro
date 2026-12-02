@@ -1,0 +1,791 @@
+---
+import { resolveMediaUrl } from '../../lib/supabase';
+import type { JournalArticleRow } from '../../types/database';
+
+interface Props {
+  mode: 'create' | 'edit';
+  article?: JournalArticleRow;
+}
+
+const { mode, article } = Astro.props;
+const coverUrl = article?.cover_image_path ? resolveMediaUrl(article.cover_image_path) : '';
+const defaultDate = article?.published_date ?? new Date().toISOString().slice(0, 10);
+---
+
+<form
+  class="editor-form"
+  data-journal-editor
+  data-mode={mode}
+  data-article-id={article?.id ?? ''}
+  data-initial-cover={article?.cover_image_path ?? ''}
+  novalidate
+>
+  <div class="editor-status" role="status" aria-live="polite" hidden data-editor-status></div>
+
+  <div class="editor-grid">
+    <!-- Left Column: Article Details & Content -->
+    <div class="editor-main">
+      <section class="editor-card">
+        <h2 class="editor-card__title">Article Details</h2>
+
+        <div class="editor-fields">
+          <div class="field-group">
+            <label for="jrn-title">Article Title *</label>
+            <input
+              id="jrn-title"
+              name="title"
+              type="text"
+              required
+              minlength="2"
+              maxlength="220"
+              value={article?.title ?? ''}
+              placeholder="e.g., Daylight Before Ornament: Designing Quiet Interior Atmospheres"
+              data-title-input
+            />
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label for="jrn-slug">URL Slug *</label>
+              <input
+                id="jrn-slug"
+                name="slug"
+                type="text"
+                required
+                maxlength="200"
+                value={article?.slug ?? ''}
+                placeholder="daylight-before-ornament"
+                data-slug-input
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="jrn-category">Category *</label>
+              <input
+                id="jrn-category"
+                name="category"
+                type="text"
+                list="journal-category-suggestions"
+                required
+                value={article?.category ?? 'Spatial Thinking'}
+                placeholder="Spatial Thinking"
+              />
+              <datalist id="journal-category-suggestions">
+                <option value="Spatial Thinking" />
+                <option value="Materials" />
+                <option value="Climate & Context" />
+                <option value="Design Process" />
+              </datalist>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label for="jrn-author">Author *</label>
+              <input
+                id="jrn-author"
+                name="author"
+                type="text"
+                required
+                value={article?.author ?? 'Roshan Shah'}
+                placeholder="Roshan Shah"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="jrn-date">Publication Date *</label>
+              <input
+                id="jrn-date"
+                name="published_date"
+                type="date"
+                required
+                value={defaultDate}
+              />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="jrn-excerpt">Short Excerpt</label>
+            <textarea
+              id="jrn-excerpt"
+              name="excerpt"
+              rows="3"
+              placeholder="Concise 1-2 sentence summary displayed on the three-column Journal blog cards..."
+            >{article?.excerpt ?? ''}</textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Rich Markdown Article Content Editor -->
+      <section class="editor-card">
+        <div class="editor-card__head">
+          <div>
+            <h2 class="editor-card__title">Article Content</h2>
+            <p class="editor-card__sub">
+              Use the formatting tools below for headings, lists, links, blockquotes, and inline images.
+            </p>
+          </div>
+
+          <div class="editor-mode-tabs" role="tablist" aria-label="Content editor mode">
+            <button type="button" class="mode-tab is-active" role="tab" aria-selected="true" data-tab-write>
+              Write
+            </button>
+            <button type="button" class="mode-tab" role="tab" aria-selected="false" data-tab-preview>
+              Preview
+            </button>
+          </div>
+        </div>
+
+        <div class="md-toolbar" data-md-toolbar>
+          <button type="button" class="tb-btn" data-md-action="h2" title="Section Heading (##)">H2</button>
+          <button type="button" class="tb-btn" data-md-action="h3" title="Subheading (###)">H3</button>
+          <button type="button" class="tb-btn" data-md-action="bold" title="Bold (**text**)"><strong>B</strong></button>
+          <button type="button" class="tb-btn" data-md-action="italic" title="Italic (*text*)"><em>I</em></button>
+          <button type="button" class="tb-btn" data-md-action="ul" title="Bullet List (- item)">&bull; List</button>
+          <button type="button" class="tb-btn" data-md-action="ol" title="Numbered List (1. item)">1. List</button>
+          <button type="button" class="tb-btn" data-md-action="quote" title="Blockquote (> note)">&ldquo; Quote</button>
+          <button type="button" class="tb-btn" data-md-action="link" title="Insert Link ([label](url))">Link</button>
+
+          <label class="tb-btn tb-btn--upload" title="Upload an image to insert inside article">
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden data-inline-img-input />
+            <span>+ Insert Image</span>
+          </label>
+        </div>
+
+        <div class="editor-write-pane" data-write-pane>
+          <label for="jrn-content" class="sr-only">Full Article Content</label>
+          <textarea
+            id="jrn-content"
+            name="content"
+            rows="16"
+            class="md-textarea"
+            placeholder="## Light as a Structural Material&#10;&#10;Begin writing your architectural essay here..."
+            data-content-input
+          >{article?.content ?? ''}</textarea>
+        </div>
+
+        <div class="editor-preview-pane" hidden data-preview-pane>
+          <div class="preview-prose" data-preview-body></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Column: Publishing & Cover Image -->
+    <aside class="editor-side">
+      <section class="editor-card">
+        <h2 class="editor-card__title">Publishing</h2>
+
+        <div class="editor-fields">
+          <div class="field-group">
+            <label for="jrn-status">Visibility Status</label>
+            <select id="jrn-status" name="status" data-status-select>
+              <option value="draft" selected={(article?.status ?? 'draft') === 'draft'}>Draft (Private Only)</option>
+              <option value="published" selected={article?.status === 'published'}>Published (Public Journal)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="publish-actions">
+          <button type="submit" class="btn-editorial btn-editorial--rust publish-btn" data-save-btn>
+            <span>{mode === 'create' ? 'Save Article' : 'Update Article'}</span>
+          </button>
+
+          {(article?.status ?? 'draft') !== 'published' && (
+            <button type="button" class="btn-editorial publish-btn" data-publish-now-btn>
+              <span>Save &amp; Publish</span>
+            </button>
+          )}
+        </div>
+      </section>
+
+      <section class="editor-card">
+        <h2 class="editor-card__title">Cover Image</h2>
+        <p class="editor-card__sub">
+          Displayed on Journal cards and the opening hero (JPG, PNG, WebP, or AVIF, max 4 MB).
+        </p>
+
+        <div class="cover-preview" data-cover-preview hidden={!coverUrl}>
+          <img src={coverUrl} alt="" data-cover-img />
+          <button type="button" class="cover-remove" data-cover-remove>Remove Cover Image</button>
+        </div>
+
+        <label class="upload-box">
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/avif"
+            hidden
+            data-cover-input
+          />
+          <span>{coverUrl ? 'Replace Cover Image' : 'Select Cover Image'}</span>
+        </label>
+
+        <div class="field-group cover-alt-group">
+          <label for="jrn-cover-alt">Cover Image Alt Text</label>
+          <input
+            id="jrn-cover-alt"
+            name="cover_alt_text"
+            type="text"
+            maxlength="240"
+            value={article?.cover_alt_text ?? ''}
+            placeholder="Accessible description of the cover photograph"
+          />
+        </div>
+      </section>
+    </aside>
+  </div>
+</form>
+
+<script>
+  const form = document.querySelector('[data-journal-editor]') as HTMLFormElement | null;
+  if (form) {
+    const mode = form.dataset.mode as 'create' | 'edit';
+    let articleId = form.dataset.articleId || '';
+    let existingCoverPath = form.dataset.initialCover || '';
+    let pendingCoverFile: File | null = null;
+    let removeExistingCover = false;
+
+    const statusEl = form.querySelector('[data-editor-status]') as HTMLElement | null;
+    const titleInput = form.querySelector('[data-title-input]') as HTMLInputElement | null;
+    const slugInput = form.querySelector('[data-slug-input]') as HTMLInputElement | null;
+    const statusSelect = form.querySelector('[data-status-select]') as HTMLSelectElement | null;
+    const coverInput = form.querySelector('[data-cover-input]') as HTMLInputElement | null;
+    const coverPreview = form.querySelector('[data-cover-preview]') as HTMLElement | null;
+    const coverImg = form.querySelector('[data-cover-img]') as HTMLImageElement | null;
+    const coverRemoveBtn = form.querySelector('[data-cover-remove]') as HTMLButtonElement | null;
+    const contentInput = form.querySelector('[data-content-input]') as HTMLTextAreaElement | null;
+    const writeTab = form.querySelector('[data-tab-write]') as HTMLButtonElement | null;
+    const previewTab = form.querySelector('[data-tab-preview]') as HTMLButtonElement | null;
+    const writePane = form.querySelector('[data-write-pane]') as HTMLElement | null;
+    const previewPane = form.querySelector('[data-preview-pane]') as HTMLElement | null;
+    const previewBody = form.querySelector('[data-preview-body]') as HTMLElement | null;
+    const inlineImgInput = form.querySelector('[data-inline-img-input]') as HTMLInputElement | null;
+    const publishNowBtn = form.querySelector('[data-publish-now-btn]') as HTMLButtonElement | null;
+
+    const ALLOWED_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/avif']);
+    const MAX_BYTES = 4 * 1024 * 1024;
+
+    const slugify = (val: string) =>
+      val
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '');
+
+    let slugTouched = mode === 'edit' || Boolean(slugInput?.value.trim());
+
+    titleInput?.addEventListener('input', () => {
+      if (!slugTouched && slugInput) {
+        slugInput.value = slugify(titleInput.value);
+      }
+    });
+
+    slugInput?.addEventListener('input', () => {
+      slugTouched = slugInput.value.trim().length > 0;
+    });
+
+    const showStatus = (message: string, isError = false) => {
+      if (!statusEl) return;
+      statusEl.textContent = message;
+      statusEl.classList.toggle('is-error', isError);
+      statusEl.removeAttribute('hidden');
+      statusEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+
+    const validateImage = (file: File): string | null => {
+      if (!ALLOWED_TYPES.has(file.type)) {
+        return `"${file.name}" is not a supported image format (JPG, PNG, WebP, AVIF).`;
+      }
+      if (file.size > MAX_BYTES) {
+        return `"${file.name}" exceeds the 4 MB size limit.`;
+      }
+      return null;
+    };
+
+    const insertAtCursor = (before: string, after = '', placeholder = '') => {
+      if (!contentInput) return;
+      const start = contentInput.selectionStart ?? contentInput.value.length;
+      const end = contentInput.selectionEnd ?? contentInput.value.length;
+      const selected = contentInput.value.slice(start, end) || placeholder;
+      const replacement = `${before}${selected}${after}`;
+      contentInput.setRangeText(replacement, start, end, 'select');
+      contentInput.focus();
+    };
+
+    form.querySelectorAll('[data-md-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const action = (btn as HTMLElement).dataset.mdAction;
+        if (action === 'h2') insertAtCursor('\n\n## ', '\n', 'Section Heading');
+        else if (action === 'h3') insertAtCursor('\n\n### ', '\n', 'Subheading');
+        else if (action === 'bold') insertAtCursor('**', '**', 'bold text');
+        else if (action === 'italic') insertAtCursor('*', '*', 'italic text');
+        else if (action === 'ul') insertAtCursor('\n- ', '', 'List item');
+        else if (action === 'ol') insertAtCursor('\n1. ', '', 'Ordered item');
+        else if (action === 'quote') insertAtCursor('\n\n> ', '\n', 'Architectural observation...');
+        else if (action === 'link') {
+          const url = window.prompt('Enter link URL (e.g., https://... or /projects):', 'https://');
+          if (url && (url.startsWith('https://') || url.startsWith('http://') || url.startsWith('/'))) {
+            insertAtCursor('[', `](${url.trim()})`, 'link label');
+          }
+        }
+      });
+    });
+
+    inlineImgInput?.addEventListener('change', async () => {
+      const file = inlineImgInput.files?.[0];
+      if (!file) return;
+      const err = validateImage(file);
+      if (err) {
+        showStatus(err, true);
+        inlineImgInput.value = '';
+        return;
+      }
+
+      showStatus('Uploading inline image to Supabase Storage...');
+      const fd = new FormData();
+      fd.append('articleId', articleId || 'general');
+      fd.append('role', 'inline');
+      fd.append('file', file);
+
+      try {
+        const res = await fetch('/api/admin/journal/upload', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Inline upload failed.');
+        const alt = window.prompt('Optional image caption / alt text:', file.name.replace(/\.[^.]+$/, '')) || '';
+        insertAtCursor(`\n\n![${alt.trim()}](${data.publicUrl})\n\n`);
+        statusEl?.setAttribute('hidden', '');
+      } catch (uploadErr) {
+        showStatus(uploadErr instanceof Error ? uploadErr.message : 'Inline upload error.', true);
+      } finally {
+        inlineImgInput.value = '';
+      }
+    });
+
+    const escapeHtml = (s: string) =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const renderPreviewHtml = (md: string) => {
+      const blocks = md.replace(/\r\n/g, '\n').trim().split(/\n{2,}/);
+      return blocks
+        .map((blk) => {
+          const t = blk.trim();
+          if (!t) return '';
+          if (t.startsWith('### ')) return `<h3>${escapeHtml(t.slice(4))}</h3>`;
+          if (t.startsWith('## ')) return `<h2>${escapeHtml(t.slice(3))}</h2>`;
+          if (t.startsWith('> ')) return `<blockquote>${escapeHtml(t.slice(2))}</blockquote>`;
+          const imgMatch = t.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+          if (imgMatch && (imgMatch[2].startsWith('/') || /^https?:\/\//i.test(imgMatch[2]))) {
+            return `<figure><img src="${escapeHtml(imgMatch[2])}" alt="${escapeHtml(imgMatch[1])}" /></figure>`;
+          }
+          return `<p>${escapeHtml(t).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p>`;
+        })
+        .join('');
+    };
+
+    writeTab?.addEventListener('click', () => {
+      writeTab.classList.add('is-active');
+      writeTab.setAttribute('aria-selected', 'true');
+      previewTab?.classList.remove('is-active');
+      previewTab?.setAttribute('aria-selected', 'false');
+      writePane?.removeAttribute('hidden');
+      previewPane?.setAttribute('hidden', '');
+    });
+
+    previewTab?.addEventListener('click', () => {
+      previewTab.classList.add('is-active');
+      previewTab.setAttribute('aria-selected', 'true');
+      writeTab?.classList.remove('is-active');
+      writeTab?.setAttribute('aria-selected', 'false');
+      if (previewBody && contentInput) {
+        previewBody.innerHTML = renderPreviewHtml(contentInput.value) || '<p>Nothing written yet.</p>';
+      }
+      previewPane?.removeAttribute('hidden');
+      writePane?.setAttribute('hidden', '');
+    });
+
+    coverInput?.addEventListener('change', () => {
+      const file = coverInput.files?.[0];
+      if (!file) return;
+      const err = validateImage(file);
+      if (err) {
+        showStatus(err, true);
+        coverInput.value = '';
+        return;
+      }
+      pendingCoverFile = file;
+      removeExistingCover = false;
+      if (coverImg && coverPreview) {
+        coverImg.src = URL.createObjectURL(file);
+        coverPreview.removeAttribute('hidden');
+      }
+    });
+
+    coverRemoveBtn?.addEventListener('click', () => {
+      pendingCoverFile = null;
+      existingCoverPath = '';
+      removeExistingCover = true;
+      if (coverInput) coverInput.value = '';
+      if (coverImg) coverImg.src = '';
+      coverPreview?.setAttribute('hidden', '');
+    });
+
+    const saveArticle = async (overrideStatus?: string) => {
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        showStatus('Please enter a valid article title, slug, category, author, and publication date.', true);
+        return;
+      }
+
+      if (overrideStatus && statusSelect) {
+        statusSelect.value = overrideStatus;
+      }
+
+      const fd = new FormData(form);
+      const payload = {
+        title: String(fd.get('title') ?? '').trim(),
+        slug: String(fd.get('slug') ?? '').trim(),
+        category: String(fd.get('category') ?? '').trim(),
+        author: String(fd.get('author') ?? '').trim(),
+        published_date: String(fd.get('published_date') ?? '').trim(),
+        status: overrideStatus || String(fd.get('status') ?? 'draft'),
+        excerpt: String(fd.get('excerpt') ?? '').trim(),
+        content: String(fd.get('content') ?? '').trim(),
+        cover_alt_text: String(fd.get('cover_alt_text') ?? '').trim(),
+        ...(removeExistingCover ? { cover_image_path: null } : {}),
+      };
+
+      const buttons = form.querySelectorAll('button');
+      buttons.forEach((b) => b.setAttribute('disabled', 'true'));
+      showStatus('Saving article...');
+
+      try {
+        const res = await fetch(
+          mode === 'create' && !articleId ? '/api/admin/journal' : `/api/admin/journal/${articleId}`,
+          {
+            method: mode === 'create' && !articleId ? 'POST' : 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          }
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Unable to save article.');
+        }
+
+        articleId = data.article.id;
+
+        if (pendingCoverFile) {
+          showStatus('Uploading cover image to Supabase Storage...');
+          const coverFd = new FormData();
+          coverFd.append('articleId', articleId);
+          coverFd.append('role', 'cover');
+          coverFd.append('file', pendingCoverFile);
+
+          const coverRes = await fetch('/api/admin/journal/upload', { method: 'POST', body: coverFd });
+          const coverData = await coverRes.json();
+          if (!coverRes.ok) {
+            throw new Error(coverData.error || 'Cover image upload failed.');
+          }
+          pendingCoverFile = null;
+          existingCoverPath = coverData.storagePath;
+        }
+
+        showStatus('Article saved successfully. Redirecting to edit view...');
+        window.setTimeout(() => {
+          window.location.href = `/admin/journal/${articleId}/edit?saved=1`;
+        }, 450);
+      } catch (err) {
+        showStatus(err instanceof Error ? err.message : 'An unexpected error occurred.', true);
+      } finally {
+        buttons.forEach((b) => b.removeAttribute('disabled'));
+      }
+    };
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      saveArticle();
+    });
+
+    publishNowBtn?.addEventListener('click', () => {
+      saveArticle('published');
+    });
+  }
+</script>
+
+<style>
+  .editor-form {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .editor-status {
+    padding: 0.9rem 1.2rem;
+    background-color: #eaf4ec;
+    border-left: 3px solid #2d6a4f;
+    font-size: 0.9rem;
+    color: #143625;
+  }
+
+  .editor-status.is-error {
+    background-color: #f9eae8;
+    border-left-color: #9e2a2b;
+    color: #5b1415;
+  }
+
+  .editor-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .editor-main,
+  .editor-side {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .editor-card {
+    background-color: var(--surface-elevated);
+    border: 1px solid var(--rule-hairline-strong);
+    padding: 1.65rem;
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .editor-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .editor-card__title {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 1.45rem;
+    margin: 0;
+    color: var(--ink-primary);
+  }
+
+  .editor-card__sub {
+    margin-top: 0.25rem;
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+  }
+
+  .editor-fields {
+    display: grid;
+    gap: 1.15rem;
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .field-group {
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .field-group label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .field-group input[type='text'],
+  .field-group input[type='date'],
+  .field-group select,
+  .field-group textarea {
+    width: 100%;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid var(--rule-hairline-strong);
+    background-color: var(--surface-parchment);
+    color: var(--ink-primary);
+    font-size: 0.94rem;
+  }
+
+  .field-group input:focus,
+  .field-group select:focus,
+  .field-group textarea:focus {
+    outline: none;
+    border-color: var(--accent-rust);
+  }
+
+  .editor-mode-tabs {
+    display: inline-flex;
+    border: 1px solid var(--rule-hairline-strong);
+  }
+
+  .mode-tab {
+    background: transparent;
+    border: 0;
+    padding: 0.45rem 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    color: var(--ink-muted);
+  }
+
+  .mode-tab.is-active {
+    background-color: var(--accent-rust);
+    color: var(--ink-ivory);
+  }
+
+  .md-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .tb-btn {
+    padding: 0.4rem 0.72rem;
+    border: 1px solid var(--rule-hairline-strong);
+    background-color: var(--surface-parchment);
+    color: var(--ink-primary);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    cursor: pointer;
+  }
+
+  .tb-btn:hover {
+    border-color: var(--accent-rust);
+    color: var(--accent-rust);
+  }
+
+  .tb-btn--upload {
+    margin-left: auto;
+    border-color: var(--accent-rust);
+    color: var(--accent-rust);
+  }
+
+  .md-textarea {
+    width: 100%;
+    min-height: 360px;
+    padding: 1rem;
+    border: 1px solid var(--rule-hairline-strong);
+    background-color: var(--surface-parchment);
+    color: var(--ink-primary);
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    line-height: 1.65;
+    resize: vertical;
+  }
+
+  .md-textarea:focus {
+    outline: none;
+    border-color: var(--accent-rust);
+  }
+
+  .editor-preview-pane {
+    min-height: 360px;
+    padding: 1.25rem;
+    border: 1px solid var(--rule-hairline-strong);
+    background-color: var(--surface-parchment);
+  }
+
+  .preview-prose {
+    display: grid;
+    gap: 1rem;
+    color: var(--ink-secondary);
+    line-height: 1.7;
+  }
+
+  .preview-prose :global(h2),
+  .preview-prose :global(h3) {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    color: var(--ink-primary);
+    margin: 0.4rem 0 0;
+  }
+
+  .preview-prose :global(blockquote) {
+    border-left: 3px solid var(--accent-rust);
+    padding-left: 1rem;
+    color: var(--ink-primary);
+  }
+
+  .publish-actions {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .publish-btn {
+    width: 100%;
+  }
+
+  .cover-preview {
+    display: grid;
+    gap: 0.65rem;
+  }
+
+  .cover-preview img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border: 1px solid var(--rule-hairline-strong);
+  }
+
+  .cover-remove {
+    background: none;
+    border: 1px solid rgba(158, 42, 43, 0.35);
+    color: #9e2a2b;
+    padding: 0.4rem 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    justify-self: start;
+  }
+
+  .upload-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.9rem;
+    border: 1px dashed var(--accent-rust);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .cover-alt-group {
+    margin-top: 0.25rem;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  @media (min-width: 680px) {
+    .field-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1040px) {
+    .editor-grid {
+      grid-template-columns: 1.55fr 0.75fr;
+    }
+  }
+</style>

@@ -50,25 +50,25 @@ const heroContactHref = buildContactHref({
     <div class="hero__grid">
       <div class="hero__headline-col">
         <p class="eyebrow eyebrow--light hero__eyebrow">
-          <span>Architecture · Light · Craft</span>
+          <span>Architecture &middot; Space &middot; Stillness</span>
         </p>
         <h1 id="hero-title" class="hero__title">
-          Spaces shaped by <em>honest materials</em>, natural light, and quiet balance.
+          Spaces held by <span class="script-accent hero-script">light,</span> stone, and quiet proportion.
         </h1>
       </div>
 
       <div class="hero__aside-col">
         <p class="hero__lead">
-          Led by <strong>Roshan Shah</strong>, RS Architects designs calm, thoughtful spaces built with stone,
-          plaster, concrete, and wood.
+          An architectural studio led by <strong>Roshan Shah</strong>, attentive to raw materials, measured geometry,
+          and how rooms hold daylight through the hours.
         </p>
         <div class="hero__actions">
           <a href="/projects" class="btn-editorial btn-editorial--light">
-            <span>View Projects</span>
+            <span>View Works</span>
             <span aria-hidden="true">&rarr;</span>
           </a>
           <a href={heroContactHref} class="btn-editorial btn-editorial--rust">
-            <span>Get in Touch</span>
+            <span>Enquire</span>
             <span aria-hidden="true">&rarr;</span>
           </a>
         </div>
@@ -76,10 +76,6 @@ const heroContactHref = buildContactHref({
     </div>
 
     <div class="hero__bottom-bar">
-      <a href="#founder" class="hero__scroll" aria-label="Scroll to Founder Introduction">
-        <span class="hero__scroll-line" aria-hidden="true"></span>
-        <span>Scroll to Explore</span>
-      </a>
     </div>
   </div>
 </section>
@@ -219,6 +215,10 @@ const heroContactHref = buildContactHref({
 
   .hero__title em {
     font-style: italic;
+    color: #ef9963;
+  }
+
+  .hero-script {
     color: #ef9963;
   }
 

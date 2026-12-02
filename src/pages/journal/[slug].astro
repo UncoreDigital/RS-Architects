@@ -3,15 +3,20 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import DatumMark from '../../components/shared/DatumMark.astro';
 import MediaFrame from '../../components/shared/MediaFrame.astro';
 import NewsletterForm from '../../components/shared/NewsletterForm.astro';
-import { JOURNAL_ARTICLES } from '../../data/journalArticles';
+import ShareBar from '../../components/shared/ShareBar.astro';
+import { getPublicJournalArticleBySlug } from '../../lib/journal';
 import { buildContactHref } from '../../lib/contactLink';
 
 const { slug } = Astro.params;
-const article = JOURNAL_ARTICLES.find((item) => item.slug === slug);
+const { article, related } = slug
+  ? await getPublicJournalArticleBySlug(slug)
+  : { article: null, related: [] };
 
 if (!article) {
   Astro.response.status = 404;
 }
+
+const canonicalUrl = `${Astro.url.origin}${Astro.url.pathname}`;
 
 const articleContactHref = article
   ? buildContactHref({
@@ -24,10 +29,6 @@ const articleContactHref = article
       subject: 'Journal Enquiry',
       message: 'Hello RS Architects, I would like to discuss an architectural or interior project.',
     });
-
-const relatedArticles = article
-  ? JOURNAL_ARTICLES.filter((item) => item.slug !== article.slug).slice(0, 2)
-  : [];
 ---
 
 <BaseLayout
@@ -53,7 +54,6 @@ const relatedArticles = article
     </section>
   ) : (
     <>
-      <!-- Article Header -->
       <article>
         <header class="article-hero drafting-grid">
           <div class="container article-hero__inner">
@@ -66,7 +66,7 @@ const relatedArticles = article
             </nav>
 
             <h1 class="article-hero__title">{article.title}</h1>
-            <p class="article-hero__excerpt">{article.excerpt}</p>
+            {article.excerpt && <p class="article-hero__excerpt">{article.excerpt}</p>}
 
             <div class="article-meta-bar">
               <div class="article-meta-item">
@@ -89,13 +89,13 @@ const relatedArticles = article
               </div>
             </div>
 
+            <!-- Restrained Opening Image Frame -->
             <div class="article-hero__cover">
               <MediaFrame
                 src={article.coverImage}
                 alt={article.coverAlt}
                 ratio="16 / 9"
                 tone="stone"
-                isDemo={true}
                 priority={true}
               />
             </div>
@@ -106,22 +106,19 @@ const relatedArticles = article
         <section class="article-body section-pad">
           <div class="container article-body__layout">
             <div class="article-prose">
-              <aside class="article-takeaway">
-                <div class="article-takeaway__head">
-                  <DatumMark size={13} accent />
-                  <span>Studio Note</span>
-                </div>
-                <p>{article.keyTakeaway}</p>
-              </aside>
+              {article.keyTakeaway && (
+                <aside class="article-takeaway">
+                  <div class="article-takeaway__head">
+                    <DatumMark size={13} accent />
+                    <span>Studio Note</span>
+                  </div>
+                  <p>{article.keyTakeaway}</p>
+                </aside>
+              )}
 
-              {article.sections.map((section) => (
-                <section class="article-section">
-                  <h2 class="article-section__heading">{section.heading}</h2>
-                  {section.paragraphs.map((para) => (
-                    <p class="article-section__para">{para}</p>
-                  ))}
-                </section>
-              ))}
+              <div class="article-content-rich" set:html={article.contentHtml} />
+
+              <ShareBar label="Share Article" title={article.title} canonicalUrl={canonicalUrl} />
 
               <div class="article-back-row">
                 <a href="/journal" class="link-rule">
@@ -154,7 +151,7 @@ const relatedArticles = article
       </article>
 
       <!-- Related Essays -->
-      {relatedArticles.length > 0 && (
+      {related.length > 0 && (
         <section class="related-articles">
           <div class="container">
             <header class="related-articles__head">
@@ -171,7 +168,7 @@ const relatedArticles = article
             </header>
 
             <div class="related-grid">
-              {relatedArticles.map((item) => (
+              {related.map((item) => (
                 <article class="related-card card-zoom">
                   <a href={`/journal/${item.slug}`} class="related-card__media card-zoom__media">
                     <MediaFrame
@@ -179,7 +176,6 @@ const relatedArticles = article
                       alt={item.coverAlt}
                       ratio="16 / 10"
                       tone="plaster"
-                      isDemo={true}
                     />
                   </a>
                   <div class="related-card__body">
@@ -233,14 +229,14 @@ const relatedArticles = article
     background-color: var(--surface-parchment);
     background-image: var(--canvas-bg);
     background-size: 640px auto;
-    padding-top: calc(var(--header-height) + clamp(2rem, 4.5vw, 3.25rem));
-    padding-bottom: clamp(2rem, 4vw, 3rem);
+    padding-top: calc(var(--header-height) + clamp(2rem, 4vw, 3rem));
+    padding-bottom: clamp(1.75rem, 3.5vw, 2.75rem);
     border-bottom: 1px solid var(--rule-hairline);
   }
 
   .article-hero__inner {
     display: grid;
-    gap: 1.25rem;
+    gap: 1.15rem;
   }
 
   .article-breadcrumb {
@@ -266,24 +262,24 @@ const relatedArticles = article
   .article-hero__title {
     font-family: var(--font-serif);
     font-weight: 400;
-    font-size: clamp(2.1rem, 4.5vw, 3.85rem);
+    font-size: clamp(2.1rem, 4.4vw, 3.65rem);
     line-height: 1.06;
     letter-spacing: -0.02em;
-    max-width: 22ch;
+    max-width: 24ch;
   }
 
   .article-hero__excerpt {
     font-size: var(--text-lead);
     line-height: 1.55;
     color: var(--ink-secondary);
-    max-width: 58ch;
+    max-width: 60ch;
   }
 
   .article-meta-bar {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
-    padding-block: 1rem;
+    padding-block: 0.9rem;
     border-top: 1px solid var(--rule-hairline);
     border-bottom: 1px solid rgba(200, 90, 23, 0.35);
   }
@@ -306,6 +302,17 @@ const relatedArticles = article
     color: var(--ink-primary);
   }
 
+  /* Restrained Opening Cover Frame */
+  .article-hero__cover {
+    margin-top: 0.45rem;
+    width: 100%;
+    max-width: 780px;
+  }
+
+  .article-hero__cover :global(.media-frame) {
+    max-height: 440px;
+  }
+
   /* Article Body */
   .article-body {
     background-color: var(--surface-parchment);
@@ -323,7 +330,7 @@ const relatedArticles = article
 
   .article-prose {
     display: grid;
-    gap: 2rem;
+    gap: 1.85rem;
     max-width: 68ch;
   }
 
@@ -354,24 +361,82 @@ const relatedArticles = article
     color: var(--ink-primary);
   }
 
-  .article-section {
+  .article-content-rich {
+    display: grid;
+    gap: 1.35rem;
+  }
+
+  .article-content-rich :global(.article-section) {
     display: grid;
     gap: 0.9rem;
   }
 
-  .article-section__heading {
+  .article-content-rich :global(.article-section__heading) {
     font-family: var(--font-serif);
     font-weight: 400;
     font-size: clamp(1.5rem, 2.4vw, 2rem);
     line-height: 1.15;
-    margin: 0;
+    margin: 0.5rem 0 0;
     color: var(--ink-primary);
   }
 
-  .article-section__para {
+  .article-content-rich :global(.article-section__subheading) {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: clamp(1.25rem, 2vw, 1.55rem);
+    line-height: 1.2;
+    margin: 0.35rem 0 0;
+    color: var(--ink-primary);
+  }
+
+  .article-content-rich :global(.article-section__para) {
     font-size: 1.03rem;
     line-height: 1.75;
     color: var(--ink-secondary);
+  }
+
+  .article-content-rich :global(.article-section__para a),
+  .article-content-rich :global(.article-inline-list a) {
+    color: var(--accent-rust);
+    border-bottom: 1px solid var(--accent-rust);
+  }
+
+  .article-content-rich :global(.article-inline-list) {
+    margin: 0;
+    padding-left: 1.35rem;
+    display: grid;
+    gap: 0.55rem;
+    color: var(--ink-secondary);
+    line-height: 1.7;
+  }
+
+  .article-content-rich :global(.article-inline-quote) {
+    padding: 0.9rem 1.2rem;
+    border-left: 2px solid var(--accent-rust);
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    line-height: 1.45;
+    color: var(--ink-primary);
+  }
+
+  .article-content-rich :global(.article-inline-figure) {
+    margin: 0.5rem 0;
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .article-content-rich :global(.article-inline-figure img) {
+    width: 100%;
+    max-height: 460px;
+    object-fit: cover;
+    border: 1px solid var(--rule-hairline-strong);
+  }
+
+  .article-content-rich :global(.article-inline-figure figcaption) {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
   }
 
   .article-back-row {
@@ -380,8 +445,7 @@ const relatedArticles = article
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid rgba(200, 90, 23, 0.35);
+    padding-top: 0.75rem;
   }
 
   .article-cta-card {

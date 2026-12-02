@@ -25,6 +25,32 @@ const counts = {
   completed: enquiries.filter((e) => e.status === 'completed').length,
 };
 
+const cleanEmailAddr = (raw: string) =>
+  raw.replace(/[\r\n\u0000-\u001F\u007F\s]/g, '').trim();
+
+const buildReplyMailto = (item: {
+  name?: string;
+  email?: string;
+  project_type?: string | null;
+  location?: string | null;
+}) => {
+  const to = cleanEmailAddr(item.email || '');
+  if (!to) return '#';
+  const safeType = (item.project_type || 'Architectural').trim();
+  const subject = `Re: RS Architects Enquiry (${safeType})`;
+  const locationLine = item.location ? ` in ${item.location.trim()}` : '';
+  const body = [
+    `Dear ${item.name?.trim() || 'Client'},`,
+    '',
+    `Thank you for reaching out to RS Architects regarding your ${safeType.toLowerCase()} enquiry${locationLine}.`,
+    '',
+    '',
+    'Best regards,',
+    'RS Architects',
+  ].join('\n');
+  return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+};
+
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-IN', {
     day: '2-digit',
@@ -159,7 +185,11 @@ const formatDate = (iso: string) =>
             <dl class="enq-detail__specs">
               <div>
                 <dt>Email</dt>
-                <dd><a href={`mailto:${enquiries[0].email}`} data-detail-email>{enquiries[0].email}</a></dd>
+                <dd>
+                  <a href={enquiries[0].email ? `mailto:${cleanEmailAddr(enquiries[0].email)}` : '#'} data-detail-email>
+                    {enquiries[0].email}
+                  </a>
+                </dd>
               </div>
               <div>
                 <dt>Telephone</dt>
@@ -185,7 +215,7 @@ const formatDate = (iso: string) =>
             </div>
 
             <div class="enq-detail__actions">
-              <a href={`mailto:${enquiries[0].email}`} class="btn-editorial" data-detail-reply>
+              <a href={buildReplyMailto(enquiries[0])} class="btn-editorial" data-detail-reply>
                 <span>Reply via Email</span>
               </a>
               <button type="button" class="btn-delete" data-detail-delete data-current-id={enquiries[0].id}>
@@ -238,17 +268,44 @@ const formatDate = (iso: string) =>
     });
   };
 
+  const cleanMailAddr = (raw: string) =>
+    String(raw || '').replace(/[\r\n\u0000-\u001F\u007F\s]/g, '').trim();
+
+  const buildMailtoHref = (payload: {
+    name?: string;
+    email?: string;
+    project_type?: string | null;
+    location?: string | null;
+  }) => {
+    const to = cleanMailAddr(payload.email || '');
+    if (!to) return '#';
+    const safeType = String(payload.project_type || 'Architectural').trim();
+    const subject = `Re: RS Architects Enquiry (${safeType})`;
+    const locationLine = payload.location ? ` in ${String(payload.location).trim()}` : '';
+    const body = [
+      `Dear ${String(payload.name || 'Client').trim()},`,
+      '',
+      `Thank you for reaching out to RS Architects regarding your ${safeType.toLowerCase()} enquiry${locationLine}.`,
+      '',
+      '',
+      'Best regards,',
+      'RS Architects',
+    ].join('\n');
+    return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
+
   const selectItem = (card: HTMLElement) => {
     const payload = JSON.parse(card.dataset.payload || '{}');
     items.forEach((el) => el.classList.toggle('is-selected', el === card));
 
+    const safeEmail = cleanMailAddr(payload.email || '');
     if (detailName) detailName.textContent = payload.name || '';
     if (detailDate) detailDate.textContent = payload.formattedDate || '';
     if (detailEmail) {
       detailEmail.textContent = payload.email || '';
-      detailEmail.href = `mailto:${payload.email || ''}`;
+      detailEmail.href = safeEmail ? `mailto:${safeEmail}` : '#';
     }
-    if (detailReply) detailReply.href = `mailto:${payload.email || ''}`;
+    if (detailReply) detailReply.href = buildMailtoHref(payload);
     if (detailPhone) detailPhone.textContent = payload.phone || 'Not provided';
     if (detailType) detailType.textContent = payload.project_type || 'Not specified';
     if (detailLocation) detailLocation.textContent = payload.location || 'Not specified';

@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DatumMark from '../../components/shared/DatumMark.astro';
 import MediaFrame from '../../components/shared/MediaFrame.astro';
+import ShareBar from '../../components/shared/ShareBar.astro';
 import { getPublicProjectBySlug } from '../../lib/projects';
 import { buildContactHref } from '../../lib/contactLink';
 
@@ -35,6 +36,9 @@ const paragraphs = project
 
 const drawings = project ? project.media.filter((m) => m.mediaType === 'drawing') : [];
 const galleryMedia = project ? project.media.filter((m) => m.mediaType !== 'drawing') : [];
+const canonicalUrl = Astro.site
+  ? new URL(Astro.url.pathname, Astro.site).toString()
+  : Astro.url.toString();
 ---
 
 <BaseLayout
@@ -70,78 +74,79 @@ const galleryMedia = project ? project.media.filter((m) => m.mediaType !== 'draw
             <span class="breadcrumb__current">{project.title}</span>
           </nav>
 
-          <div class="dossier-header__top">
-            <h1 class="dossier-header__title">{project.title}</h1>
-            <div class="dossier-header__badges">
-              {project.isDemo && (
-                <span class="placeholder-tag">Concept Study (For Demonstration Only)</span>
-              )}
-              <span class="dossier-header__stamp">
-                <DatumMark size={13} accent />
-                <span>{project.location} &middot; {project.year}</span>
-              </span>
+          <div class="dossier-header__split">
+            <div class="dossier-header__copy">
+              <h1 class="dossier-header__title">{project.title}</h1>
+              <p class="dossier-header__summary">{project.shortDescription}</p>
+              <div class="dossier-header__badges">
+                <span class="dossier-header__stamp">
+                  <DatumMark size={13} accent />
+                  <span>{project.location} &middot; {project.year}</span>
+                </span>
+              </div>
             </div>
-          </div>
 
-          <div class="dossier-hero-media">
-            <MediaFrame
-              src={project.coverImageUrl}
-              alt={project.coverAltText}
-              ratio="16 / 10"
-              tone="charcoal"
-              specCode={project.category}
-              isDemo={project.isDemo}
-              priority={true}
-            />
+            <div class="dossier-hero-media">
+              <MediaFrame
+                src={project.coverImageUrl}
+                alt={project.coverAltText}
+                ratio="4 / 3"
+                tone="charcoal"
+                specCode={project.category}
+                priority={true}
+              />
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- Project Overview & Details -->
+      <!-- Architectural Project Information & Overview -->
       <section class="dossier-overview section-pad">
-        <div class="container dossier-overview__grid">
-          <div class="dossier-overview__narrative">
-            <p class="eyebrow">
-              <span>About This Project</span>
-            </p>
-            <h2 class="dossier-overview__lead">{project.shortDescription}</h2>
-            <div class="dossier-overview__paragraphs">
-              {paragraphs.map((paragraph) => (
-                <p>{paragraph}</p>
-              ))}
+        <div class="container dossier-overview__inner">
+          <div class="dossier-info" aria-label="Architectural project information">
+            <div class="dossier-info__cell dossier-info__cell--wide">
+              <span class="dossier-info__label">Location</span>
+              <span class="dossier-info__value">{project.location}</span>
+            </div>
+            <div class="dossier-info__cell">
+              <span class="dossier-info__label">Typology</span>
+              <span class="dossier-info__value">{project.category}</span>
+            </div>
+            <div class="dossier-info__cell dossier-info__cell--compact">
+              <span class="dossier-info__label">Year</span>
+              <span class="dossier-info__value">{project.year}</span>
+            </div>
+            <div class="dossier-info__cell dossier-info__cell--action">
+              <span class="dossier-info__label">Enquiry</span>
+              <a href={projectContactHref} class="dossier-info__link">
+                <span>Discuss a Similar Commission</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
             </div>
           </div>
 
-          <aside class="dossier-specs" aria-label="Project details">
-            <div class="dossier-specs__head">
-              <DatumMark size={14} accent />
-              <span>Project Details</span>
+          <div class="dossier-overview__body">
+            <div class="dossier-overview__aside">
+              <p class="eyebrow">
+                <span>Spatial Brief</span>
+              </p>
+              <p class="dossier-overview__kicker">
+                Materiality, daylight, and proportion calibrated to site conditions.
+              </p>
             </div>
 
-            <dl class="dossier-specs__list">
-              <div>
-                <dt>Category</dt>
-                <dd>{project.category}</dd>
+            <div class="dossier-overview__narrative">
+              <div class="dossier-overview__paragraphs">
+                {paragraphs.map((paragraph) => (
+                  <p>{paragraph}</p>
+                ))}
               </div>
-              <div>
-                <dt>Location</dt>
-                <dd>{project.location}</dd>
-              </div>
-              <div>
-                <dt>Year</dt>
-                <dd>{project.year}</dd>
-              </div>
-              <div>
-                <dt>Type</dt>
-                <dd>{project.isDemo ? 'Concept Study' : 'Studio Work'}</dd>
-              </div>
-            </dl>
 
-            <a href={projectContactHref} class="btn-editorial btn-editorial--rust dossier-specs__cta">
-              <span>Get in Touch</span>
-              <span aria-hidden="true">&rarr;</span>
-            </a>
-          </aside>
+              <div class="dossier-overview__share">
+                <ShareBar label="Share Project" title={project.title} canonicalUrl={canonicalUrl} />
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -168,7 +173,6 @@ const galleryMedia = project ? project.media.filter((m) => m.mediaType !== 'draw
                     alt={item.altText}
                     ratio={idx === 0 && galleryMedia.length % 2 === 1 ? '16 / 9' : '4 / 3'}
                     tone="stone"
-                    isDemo={project.isDemo}
                   />
                   {item.caption && (
                     <figcaption class="gallery-item__caption">
@@ -305,18 +309,38 @@ const galleryMedia = project ? project.media.filter((m) => m.mediaType !== 'draw
     color: var(--accent-rust);
   }
 
-  .dossier-header__top {
+  .dossier-header__split {
     display: grid;
-    gap: 1.15rem;
+    grid-template-columns: 1fr;
+    gap: clamp(1.75rem, 4vw, 3.5rem);
+    align-items: center;
+  }
+
+  .dossier-header__copy {
+    display: grid;
+    gap: 1.2rem;
+    align-content: start;
   }
 
   .dossier-header__title {
     font-family: var(--font-serif);
     font-weight: 400;
-    font-size: clamp(2.25rem, 4.8vw, 4.25rem);
-    line-height: 1.05;
+    font-size: clamp(2.25rem, 4.2vw, 3.75rem);
+    line-height: 1.06;
     letter-spacing: -0.02em;
-    max-width: 24ch;
+    max-width: 18ch;
+  }
+
+  .dossier-header__summary {
+    font-size: clamp(1rem, 1.3vw, 1.15rem);
+    line-height: 1.65;
+    color: var(--ink-secondary);
+    max-width: 44ch;
+  }
+
+  .dossier-hero-media {
+    width: 100%;
+    max-width: 560px;
   }
 
   .dossier-header__badges {
@@ -343,85 +367,97 @@ const galleryMedia = project ? project.media.filter((m) => m.mediaType !== 'draw
     border-bottom: 1px solid var(--rule-hairline);
   }
 
-  .dossier-overview__grid {
+  .dossier-overview__inner {
+    display: grid;
+    gap: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .dossier-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+    border-top: 1px solid var(--rule-hairline);
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .dossier-info__cell {
+    display: grid;
+    align-content: start;
+    gap: 0.55rem;
+    padding: clamp(1.15rem, 2.2vw, 1.75rem) 0;
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .dossier-info__cell:nth-last-child(-n + 2) {
+    border-bottom: none;
+  }
+
+  .dossier-info__label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .dossier-info__value {
+    font-family: var(--font-serif);
+    font-size: clamp(1.25rem, 1.9vw, 1.65rem);
+    line-height: 1.25;
+    color: var(--ink-primary);
+  }
+
+  .dossier-info__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-family: var(--font-serif);
+    font-size: clamp(1.15rem, 1.7vw, 1.45rem);
+    line-height: 1.25;
+    color: var(--accent-rust);
+    transition: color 220ms var(--ease-architectural);
+  }
+
+  .dossier-info__link:hover {
+    color: var(--ink-primary);
+  }
+
+  .dossier-overview__body {
     display: grid;
     grid-template-columns: 1fr;
-    gap: clamp(2.5rem, 5vw, 4.5rem);
+    gap: clamp(2rem, 4vw, 4rem);
     align-items: start;
+  }
+
+  .dossier-overview__aside {
+    display: grid;
+    gap: 0.9rem;
+    align-content: start;
+  }
+
+  .dossier-overview__kicker {
+    font-family: var(--font-serif);
+    font-size: clamp(1.3rem, 2vw, 1.75rem);
+    line-height: 1.32;
+    color: var(--ink-primary);
+    max-width: 24ch;
   }
 
   .dossier-overview__narrative {
     display: grid;
-    gap: 1.5rem;
-  }
-
-  .dossier-overview__lead {
-    font-family: var(--font-serif);
-    font-weight: 400;
-    font-size: clamp(1.5rem, 2.5vw, 2.1rem);
-    line-height: 1.3;
-    max-width: 34ch;
+    gap: 2rem;
   }
 
   .dossier-overview__paragraphs {
     display: grid;
     gap: 1.15rem;
     color: var(--ink-secondary);
-    max-width: 60ch;
+    max-width: 64ch;
   }
 
-  .dossier-specs {
-    background-color: var(--surface-plaster);
-    border: 1px solid rgba(200, 90, 23, 0.35);
-    padding: 1.75rem;
-    display: grid;
-    gap: 1.5rem;
-  }
-
-  .dossier-specs__head {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--rule-hairline);
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--accent-rust);
-    font-weight: 500;
-  }
-
-  .dossier-specs__list {
-    display: grid;
-    gap: 0.9rem;
-    margin: 0;
-  }
-
-  .dossier-specs__list > div {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--rule-hairline);
-  }
-
-  .dossier-specs__list dt {
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--ink-muted);
-  }
-
-  .dossier-specs__list dd {
-    margin: 0;
-    font-size: var(--text-small);
-    text-align: right;
-  }
-
-  .dossier-specs__cta {
-    width: 100%;
+  .dossier-overview__share {
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule-hairline);
   }
 
   .dossier-section-head {
@@ -535,8 +571,35 @@ const galleryMedia = project ? project.media.filter((m) => m.mediaType !== 'draw
   }
 
   @media (min-width: 900px) {
-    .dossier-overview__grid {
-      grid-template-columns: 1.35fr 0.75fr;
+    .dossier-header__split {
+      grid-template-columns: 1.05fr 0.95fr;
+    }
+
+    .dossier-hero-media {
+      justify-self: end;
+    }
+
+    .dossier-info {
+      grid-template-columns: 1.45fr 1fr 0.65fr 1.2fr;
+      column-gap: 0;
+    }
+
+    .dossier-info__cell {
+      border-bottom: none;
+      padding-right: clamp(1rem, 2.5vw, 2rem);
+    }
+
+    .dossier-info__cell + .dossier-info__cell {
+      padding-left: clamp(1rem, 2.5vw, 2rem);
+      border-left: 1px solid var(--rule-hairline);
+    }
+
+    .dossier-info__cell--action {
+      padding-right: 0;
+    }
+
+    .dossier-overview__body {
+      grid-template-columns: 0.72fr 1.28fr;
     }
 
     .gallery-grid {

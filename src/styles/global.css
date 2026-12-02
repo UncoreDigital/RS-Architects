@@ -161,6 +161,26 @@ blockquote {
   font-weight: 400;
 }
 
+/* Selective Expressive Calligraphy Accent (.script-accent) */
+.script-accent,
+.accent-script {
+  font-family: var(--font-script);
+  font-size: 1.24em;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 0.92;
+  letter-spacing: 0.012em;
+  color: var(--accent-rust);
+  display: inline-block;
+  padding-inline: 0.06em 0.1em;
+  vertical-align: -0.02em;
+  overflow: visible;
+}
+
+.script-accent--ink {
+  color: inherit;
+}
+
 /* Placeholder Marker Badge — transparent, non-deceptive labelling */
 .placeholder-tag {
   display: inline-flex;
@@ -322,13 +342,7 @@ blockquote {
   background-size: 96px 96px;
 }
 
-/* Reusable Architectural Card Hover Zoom */
-.card-zoom {
-  transition:
-    border-color var(--duration-fast) var(--ease-architectural),
-    background-color var(--duration-fast) var(--ease-architectural);
-}
-
+/* Reusable Architectural Image-Only Hover Zoom */
 .card-zoom__media {
   position: relative;
   overflow: hidden;
@@ -340,26 +354,12 @@ blockquote {
   will-change: transform;
 }
 
-.card-zoom__title {
-  transition: color var(--duration-fast) var(--ease-architectural);
-}
-
 @media (hover: hover) and (pointer: fine) {
-  .card-zoom:hover,
-  .card-zoom:focus-within {
-    border-color: var(--accent-rust);
-  }
-
-  .card-zoom:hover .card-zoom__media img,
-  .card-zoom:hover .card-zoom__img,
-  .card-zoom:focus-within .card-zoom__media img,
-  .card-zoom:focus-within .card-zoom__img {
+  .card-zoom__media:hover img,
+  .card-zoom__media:hover .card-zoom__img,
+  .card-zoom__media:focus-visible img,
+  .card-zoom__media:focus-visible .card-zoom__img {
     transform: scale(1.045);
-  }
-
-  .card-zoom:hover .card-zoom__title,
-  .card-zoom:focus-within .card-zoom__title {
-    color: var(--accent-rust);
   }
 }
 
@@ -410,10 +410,10 @@ blockquote {
     transform: scaleX(1);
   }
 
-  .card-zoom:hover .card-zoom__media img,
-  .card-zoom:hover .card-zoom__img,
-  .card-zoom:focus-within .card-zoom__media img,
-  .card-zoom:focus-within .card-zoom__img {
+  .card-zoom__media:hover img,
+  .card-zoom__media:hover .card-zoom__img,
+  .card-zoom__media:focus-visible img,
+  .card-zoom__media:focus-visible .card-zoom__img {
     transform: none !important;
   }
 }

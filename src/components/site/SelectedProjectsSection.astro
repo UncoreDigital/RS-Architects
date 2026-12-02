@@ -27,7 +27,7 @@ const cardRatios = ['4 / 5', '4 / 3', '4 / 5'] as const;
           <span>Selected Works</span>
         </p>
         <h2 class="section-heading">
-          Spaces shaped by <em>form, light,</em> and texture.
+          Spaces shaped by <span class="script-accent">form,</span> light, and texture.
         </h2>
       </div>
 
@@ -35,7 +35,7 @@ const cardRatios = ['4 / 5', '4 / 3', '4 / 5'] as const;
         <p class="projects__intro">
           {error
             ? error
-            : 'Explore our demonstration residential, commercial, and interior projects showing how our studio approaches layout, daylight, and natural materials.'}
+            : 'Selected residential, commercial, and interior projects showing how our studio approaches layout, daylight, and natural materials.'}
         </p>
       </div>
     </header>
@@ -68,7 +68,6 @@ const cardRatios = ['4 / 5', '4 / 3', '4 / 5'] as const;
 
             <div class="project-lead__info">
               <div class="project-meta-row">
-                <span class="project-num">01</span>
                 <span class="project-typology">{leadProject.category}</span>
               </div>
 
@@ -114,7 +113,6 @@ const cardRatios = ['4 / 5', '4 / 3', '4 / 5'] as const;
 
                 <div class="project-card__body">
                   <div class="project-meta-row">
-                    <span class="project-num">{String(idx + 2).padStart(2, '0')}</span>
                     <span class="project-typology">{project.category}</span>
                     <span class="project-year">{project.year}</span>
                   </div>
@@ -310,11 +308,6 @@ const cardRatios = ['4 / 5', '4 / 3', '4 / 5'] as const;
     gap: 0.6rem;
     padding-top: 0.65rem;
     border-top: 1.5px solid var(--rule-hairline);
-    transition: border-color var(--duration-fast) var(--ease-architectural);
-  }
-
-  .project-card:hover .project-card__body {
-    border-top-color: var(--accent-rust);
   }
 
   .project-card__title {

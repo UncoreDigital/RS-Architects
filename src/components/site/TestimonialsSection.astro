@@ -15,40 +15,40 @@ const journalSpreads: JournalSpread[] = [
     scale: 'SCALE 1:100',
     drawingType: 'plan',
     drawingCaption: 'Fig. 01 / Courtyard Floor Plan & Solar Axis',
-    label: 'Demonstration Sample · Residential',
+    label: 'Residential Monograph',
     quote:
       'Space reserved for a verified homeowner review. When published projects receive client reflections, this layout pairs spatial plans with how natural light and courtyard rooms feel day to day.',
-    attribution: 'Sample Entry (Not a Verified Client Review)',
+    attribution: 'Client Reflection Archive · Residential',
   },
   {
     folio: 'FOL. 02',
     scale: 'SCALE 1:50',
     drawingType: 'section',
     drawingCaption: 'Fig. 02 / Longitudinal Section & Roof Overhang',
-    label: 'Demonstration Sample · Commercial',
+    label: 'Commercial Monograph',
     quote:
       'Reserved studio monograph entry for a workplace or cultural partner reflection, showing how structural rhythm, acoustic warmth, and shaded daylight support focused daily work.',
-    attribution: 'Sample Entry (Not a Verified Client Review)',
+    attribution: 'Client Reflection Archive · Commercial',
   },
   {
     folio: 'FOL. 03',
     scale: 'SCALE 1:100',
     drawingType: 'elevation',
     drawingCaption: 'Fig. 03 / South Elevation & Fenestration Grid',
-    label: 'Demonstration Sample · Interior',
+    label: 'Interior Monograph',
     quote:
-      'Reserved sample slot for an interior design client reflection, highlighting lime plaster finishes, warm timber joinery, and quiet proportions calibrated for calm everyday living.',
-    attribution: 'Sample Entry (Not a Verified Client Review)',
+      'Reserved monograph slot for an interior design client reflection, highlighting lime plaster finishes, warm timber joinery, and quiet proportions calibrated for calm everyday living.',
+    attribution: 'Client Reflection Archive · Interiors',
   },
   {
     folio: 'FOL. 04',
     scale: 'SCALE 1:20',
     drawingType: 'detail',
     drawingCaption: 'Fig. 04 / Wall Aperture & Threshold Detail',
-    label: 'Demonstration Sample · Renovation',
+    label: 'Renovation Monograph',
     quote:
       'Every project begins with careful conversation with the people who will inhabit the space. Verified renovation stories and homeowner notes will be published here once confirmed.',
-    attribution: 'RS Architects Studio Archive (Sample Layout)',
+    attribution: 'RS Architects Studio Archive',
   },
 ];
 ---
@@ -61,7 +61,7 @@ const journalSpreads: JournalSpread[] = [
           <span>Client Reflections</span>
         </p>
         <h2 id="testimonials-heading" class="section-heading testimonials__heading">
-          Notes from <em>shared spaces.</em>
+          Notes from shared <span class="script-accent testimonials-script">spaces.</span>
         </h2>
       </div>
       <p class="testimonials__sub">
@@ -1027,6 +1027,10 @@ const journalSpreads: JournalSpread[] = [
     padding: 0.35rem;
     border: 1px solid var(--rule-hairline-light);
     background-color: rgba(31, 29, 27, 0.6);
+  }
+
+  .testimonials-script {
+    color: #ef9963;
   }
 
   .book-btn {

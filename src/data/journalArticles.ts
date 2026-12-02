@@ -52,7 +52,7 @@ const RAW_ARTICLES: Omit<JournalArticle, 'readingMinutes'>[] = [
     publishedLabel: 'March 12, 2026',
     author: 'Roshan Shah',
     coverImage: '/images/demo/prj01-cover.jpg',
-    coverAlt: 'Architectural courtyard volume catching soft natural daylight across concrete and stone surfaces (Demo Image)',
+    coverAlt: 'Architectural courtyard volume catching soft natural daylight across concrete and stone surfaces',
     excerpt:
       'Why calibrated window depth, ceiling reflection, and shaded thresholds bring lasting calm to a room before decorative finishes ever enter the conversation.',
     featured: true,
@@ -89,7 +89,7 @@ const RAW_ARTICLES: Omit<JournalArticle, 'readingMinutes'>[] = [
     publishedLabel: 'February 18, 2026',
     author: 'Roshan Shah',
     coverImage: '/images/demo/prj04-cover.jpg',
-    coverAlt: 'Minimal interior detail pairing lime plaster walls with warm natural timber and stone (Demo Image)',
+    coverAlt: 'Minimal interior detail pairing lime plaster walls with warm natural timber and stone',
     excerpt:
       'Choosing materials that reward touch, absorb harsh reflections, and age with dignity rather than demanding constant cosmetic replacement.',
     keyTakeaway:
@@ -119,7 +119,7 @@ const RAW_ARTICLES: Omit<JournalArticle, 'readingMinutes'>[] = [
     publishedLabel: 'January 29, 2026',
     author: 'Roshan Shah',
     coverImage: '/images/demo/prj02-cover.jpg',
-    coverAlt: 'Shaded residential courtyard pavilion framed by warm concrete and greenery (Demo Image)',
+    coverAlt: 'Shaded residential courtyard pavilion framed by warm concrete and greenery',
     excerpt:
       'Using plan orientation, thermal mass, shaded courts, and operable ventilation so spaces breathe naturally before mechanical cooling steps in.',
     keyTakeaway:
@@ -149,7 +149,7 @@ const RAW_ARTICLES: Omit<JournalArticle, 'readingMinutes'>[] = [
     publishedLabel: 'January 8, 2026',
     author: 'Roshan Shah',
     coverImage: '/images/demo/studio-atelier.jpg',
-    coverAlt: 'Architectural scale models and working sketches laid across a studio desk (Demo Image)',
+    coverAlt: 'Architectural scale models and working sketches laid across a studio desk',
     excerpt:
       'Why slow hand drawing, physical massing models, and disciplined technical coordination protect design clarity during construction.',
     keyTakeaway:
@@ -179,7 +179,7 @@ const RAW_ARTICLES: Omit<JournalArticle, 'readingMinutes'>[] = [
     publishedLabel: 'December 14, 2025',
     author: 'Roshan Shah',
     coverImage: '/images/demo/prj05-cover.jpg',
-    coverAlt: 'Renovated interior structure revealing warm masonry and clean timber apertures (Demo Image)',
+    coverAlt: 'Renovated interior structure revealing warm masonry and clean timber apertures',
     excerpt:
       'Before removing partitions or changing facades, reading what an existing building already does well unlocks brighter and less wasteful renovations.',
     keyTakeaway:
@@ -208,7 +208,7 @@ const RAW_ARTICLES: Omit<JournalArticle, 'readingMinutes'>[] = [
     publishedLabel: 'November 22, 2025',
     author: 'Roshan Shah',
     coverImage: '/images/demo/prj03-cover.jpg',
-    coverAlt: 'Commercial architectural volume shaped by clear bays, acoustic timber soffits, and balanced daylight (Demo Image)',
+    coverAlt: 'Commercial architectural volume shaped by clear bays, acoustic timber soffits, and balanced daylight',
     excerpt:
       'How structural rhythm, ceiling volume, and absorptive surfaces work together so open workrooms feel focused rather than echoing.',
     keyTakeaway:

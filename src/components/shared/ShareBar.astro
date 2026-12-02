@@ -1,0 +1,190 @@
+---
+interface Props {
+  label: 'Share Project' | 'Share Article';
+  title: string;
+  canonicalUrl: string;
+}
+
+const { label, title, canonicalUrl } = Astro.props;
+---
+
+<div class="share-bar" data-share-bar data-share-title={title} data-share-url={canonicalUrl}>
+  <span class="share-bar__label">{label}</span>
+
+  <div class="share-bar__actions">
+    <button type="button" class="share-bar__btn" data-share-trigger>
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="18" cy="5" r="3"></circle>
+        <circle cx="6" cy="12" r="3"></circle>
+        <circle cx="18" cy="19" r="3"></circle>
+        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+      </svg>
+      <span>Share</span>
+    </button>
+
+    <button type="button" class="share-bar__btn share-bar__btn--copy" data-copy-trigger>
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="9" y="9" width="13" height="13" rx="0" ry="0"></rect>
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+      </svg>
+      <span>Copy Link</span>
+    </button>
+
+    <span class="share-bar__feedback" role="status" aria-live="polite" hidden data-share-feedback></span>
+  </div>
+</div>
+
+<script>
+  const copyText = async (text: string): Promise<boolean> => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // Fallback below
+    }
+
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  };
+
+  document.querySelectorAll('[data-share-bar]').forEach((barEl) => {
+    const bar = barEl as HTMLElement;
+    if (bar.dataset.shareBound === 'true') return;
+    bar.dataset.shareBound = 'true';
+
+    const shareBtn = bar.querySelector('[data-share-trigger]') as HTMLButtonElement | null;
+    const copyBtn = bar.querySelector('[data-copy-trigger]') as HTMLButtonElement | null;
+    const feedbackEl = bar.querySelector('[data-share-feedback]') as HTMLElement | null;
+
+    const title = bar.dataset.shareTitle || document.title;
+    const configuredUrl = bar.dataset.shareUrl || '';
+    const canonicalUrl = configuredUrl || `${window.location.origin}${window.location.pathname}`;
+
+    let clearTimer: number | undefined;
+    const showFeedback = (msg: string) => {
+      if (!feedbackEl) return;
+      feedbackEl.textContent = msg;
+      feedbackEl.removeAttribute('hidden');
+      window.clearTimeout(clearTimer);
+      clearTimer = window.setTimeout(() => {
+        feedbackEl.setAttribute('hidden', '');
+      }, 2800);
+    };
+
+    const doCopy = async () => {
+      const copied = await copyText(canonicalUrl);
+      showFeedback(copied ? 'Link copied' : 'Copy unavailable');
+    };
+
+    shareBtn?.addEventListener('click', async () => {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title, url: canonicalUrl });
+          return;
+        } catch (err) {
+          if (err instanceof Error && err.name === 'AbortError') return;
+        }
+      }
+      await doCopy();
+    });
+
+    copyBtn?.addEventListener('click', doCopy);
+  });
+</script>
+
+<style>
+  .share-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.9rem 1.5rem;
+    padding-block: 1.05rem;
+    border-top: 1px solid var(--rule-hairline);
+    border-bottom: 1px solid var(--rule-hairline);
+  }
+
+  .share-bar__label {
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .share-bar__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .share-bar__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.85rem;
+    background: transparent;
+    border: 1px solid var(--rule-hairline-strong);
+    color: var(--ink-primary);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+      border-color var(--duration-fast) var(--ease-architectural),
+      color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .share-bar__btn:hover {
+    border-color: var(--accent-rust);
+    color: var(--accent-rust);
+  }
+
+  .share-bar__feedback {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+  }
+
+  .share-bar__feedback[hidden] {
+    display: none;
+  }
+</style>

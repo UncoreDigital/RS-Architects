@@ -5,7 +5,7 @@ import BrandLogo from '../components/shared/BrandLogo.astro';
 
 interface Props {
   title?: string;
-  activeNav?: 'dashboard' | 'projects' | 'new' | 'enquiries';
+  activeNav?: 'dashboard' | 'projects' | 'new' | 'journal' | 'enquiries';
   userEmail?: string;
 }
 
@@ -19,6 +19,7 @@ const navItems = [
   { key: 'dashboard', label: 'Dashboard', href: '/admin' },
   { key: 'projects', label: 'Projects', href: '/admin/projects' },
   { key: 'new', label: 'Add New Project', href: '/admin/projects/new' },
+  { key: 'journal', label: 'Journal', href: '/admin/journal' },
   { key: 'enquiries', label: 'Enquiries', href: '/admin/enquiries' },
 ] as const;
 ---
