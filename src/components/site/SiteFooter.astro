@@ -19,7 +19,7 @@ const footerContactHref = buildContactHref({
         <div class="site-footer__brand-copy">
           <p class="site-footer__title">{STUDIO_INFO.name}</p>
           <p class="site-footer__tagline">
-            Calm, purposeful architecture led by {STUDIO_INFO.founder}.
+            Architecture Studio.
           </p>
         </div>
       </a>
@@ -110,21 +110,27 @@ const footerContactHref = buildContactHref({
   }
 
   .site-footer__brand-copy {
-    display: grid;
-    gap: 0.25rem;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
   }
 
   .site-footer__title {
-    font-family: var(--font-serif);
-    font-size: 1.75rem;
-    line-height: 1.08;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
     color: var(--ink-ivory);
   }
 
   .site-footer__tagline {
-    font-size: var(--text-small);
-    line-height: 1.5;
-    color: var(--ink-ivory-muted);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.72;
+    color: var(--ink-ivory);
   }
 
   .site-footer__cta {

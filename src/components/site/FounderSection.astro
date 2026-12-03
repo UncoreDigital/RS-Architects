@@ -1,28 +1,49 @@
 ---
-import DatumMark from '../shared/DatumMark.astro';
-import MediaFrame from '../shared/MediaFrame.astro';
+import { FOUNDER_STATS_CONFIG } from '../../data/studioStats';
 
 interface Props {
   topOffset?: boolean;
-  variant?: 'default' | 'studio-gradient';
+  showStudioButton?: boolean;
 }
 
-const { topOffset = false, variant = 'default' } = Astro.props;
-const isGradient = variant === 'studio-gradient';
+const { topOffset = false, showStudioButton = true } = Astro.props;
 ---
 
 <section
   id="founder"
-  class:list={[
-    'founder',
-    'section-pad',
-    { 'founder--top-offset': topOffset, 'founder--studio-gradient': isGradient },
-  ]}
+  class:list={['founder', 'section-pad', { 'founder--top-offset': topOffset }]}
 >
   <div class="container founder__layout">
-    <!-- Left Visual Column -->
-    {isGradient ? (
-      <div class="founder__visual-col founder__visual-col--cutout" data-reveal>
+    <!-- Left Visual Column: Transparent PNG Cutout Over Incomplete Architectural Frame -->
+    <div class="founder__visual-col" data-reveal>
+      <div class="founder__portrait-stage">
+        <svg
+  class="founder__arch-frame"
+  viewBox="0 0 1000 1560"
+  preserveAspectRatio="none"
+  overflow="visible"
+  fill="none"
+  aria-hidden="true"
+>
+  <g class="founder__frame-compact">
+    <path
+      d="M 205 1290 L -45 1290 L -45 8 L 1045 8 L 1045 880 L 750 880"
+      stroke="rgba(243, 239, 234, 0.52)"
+      stroke-width="1"
+      vector-effect="non-scaling-stroke"
+    />
+  </g>
+
+  <g class="founder__frame-wide">
+    <path
+      d="M 205 1290 L -75 1290 L -75 8 L 1075 8 L 1075 880 L 750 880"
+      stroke="rgba(243, 239, 234, 0.52)"
+      stroke-width="1"
+      vector-effect="non-scaling-stroke"
+    />
+  </g>
+</svg>
+
         <img
           src="/images/demo/TRY.png"
           alt="Roshan Shah, Principal Architect at RS Architects"
@@ -31,34 +52,12 @@ const isGradient = variant === 'studio-gradient';
           decoding="async"
         />
       </div>
-    ) : (
-      <div class="founder__visual-col card-zoom" data-reveal>
-        <div class="founder__frame-backdrop drafting-grid" aria-hidden="true"></div>
-        <div class="founder__visual-wrap card-zoom__media">
-          <MediaFrame
-            src="/images/demo/TRY2.png"
-            alt="Roshan Shah, Principal Architect at RS Architects"
-            ratio="4 / 5"
-            tone="plaster"
-          />
-        </div>
-        <div class="founder__plate-note">
-          <DatumMark size={14} accent />
-          <span>Roshan Shah, Principal Architect</span>
-        </div>
-      </div>
-    )}
+    </div>
 
     <!-- Right Editorial Narrative Column -->
     <div class="founder__content-col" data-reveal>
-      <div class="founder__header">
-        <p class="eyebrow">
-          <span>{isGradient ? 'Roshan Shah · Principal Architect' : 'Founder & Practice'}</span>
-        </p>
-      </div>
-
       <h2 class="section-heading founder__heading">
-        Good buildings start with how people live and how <span class="script-accent">light</span> moves.
+        Good buildings start with how people live and how light moves.
       </h2>
 
       <div class="founder__rule" data-reveal-rule></div>
@@ -75,7 +74,7 @@ const isGradient = variant === 'studio-gradient';
         </p>
       </div>
 
-      <dl class="founder__pillars">
+      <!-- <dl class="founder__pillars">
         <div class="pillar">
           <dt>Materials</dt>
           <dd>Natural stone, lime plaster, raw concrete, and warm metal accents.</dd>
@@ -88,33 +87,42 @@ const isGradient = variant === 'studio-gradient';
           <dt>Projects</dt>
           <dd>Private homes, cultural spaces, workplaces, and custom interiors.</dd>
         </div>
-      </dl>
+      </dl> -->
 
-      <div class="founder__footer">
-        <a href="/studio" class="btn-editorial">
-          <span>About the Studio</span>
-          <span aria-hidden="true">&rarr;</span>
-        </a>
+      <div class="founder__identity">
+        <p class="founder__autograph">Roshan Shah</p>
+        <p class="founder__role">Principal Architect</p>
       </div>
+
+      <!-- Founder Statistics Band -->
+      <div class="founder__stats-wrap">
+        <dl class="founder__stats">
+          {FOUNDER_STATS_CONFIG.items.map((stat) => (
+            <div class="founder-stat">
+              <dd class="founder-stat__value">{stat.value}</dd>
+              <dt class="founder-stat__label">{stat.label}</dt>
+            </div>
+          ))}
+        </dl>
+        {FOUNDER_STATS_CONFIG.isTemporaryPreview && (
+          <p class="founder__stats-note">{FOUNDER_STATS_CONFIG.previewNotice}</p>
+        )}
+      </div>
+
+      {showStudioButton && (
+        <div class="founder__footer">
+          <a href="/studio" class="btn-editorial">
+            <span>About the Studio</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+      )}
     </div>
   </div>
 </section>
 
 <style>
   .founder {
-    background-color: var(--surface-parchment);
-    background-image: var(--canvas-bg);
-    background-size: 640px auto;
-    background-repeat: repeat;
-    border-bottom: 1px solid var(--rule-hairline);
-  }
-
-  .founder--top-offset {
-    padding-top: calc(var(--header-height) + var(--section-space));
-  }
-
-  /* Studio Page Only: Seamless Horizontal Rust-Orange to Obsidian-Black Gradient */
-  .founder--studio-gradient {
     background-color: #141312;
     background-image: linear-gradient(
       128deg,
@@ -130,31 +138,69 @@ const isGradient = variant === 'studio-gradient';
     background-repeat: no-repeat;
     color: var(--ink-ivory);
     border-bottom: 1px solid var(--rule-hairline-light);
-    padding-bottom: 0;
+    overflow-x: clip;
+    scroll-margin-top: var(--header-height);
+    padding-top: clamp(3rem, 4.8vw, 4rem);
+    padding-bottom: clamp(3rem, 6vw, 4.75rem);
   }
 
-  .founder--studio-gradient .founder__layout {
-    gap: clamp(2rem, 4.5vw, 4.5rem);
+  .founder--top-offset {
+    padding-top: calc(var(--header-height) + clamp(2.75rem, 6vw, 4.75rem));
   }
 
-  .founder__visual-col--cutout {
-    padding: 0;
-    margin: 0;
+  .founder__layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(2.25rem, 5vw, 4.75rem);
+    align-items: start;
+  }
+
+  /* Portrait Cutout & Incomplete Single-Line Frame */
+  .founder__visual-col {
     display: flex;
     justify-content: center;
     align-items: flex-end;
+    padding: 0;
+    margin: 0;
     background: transparent;
     border: none;
     border-radius: 0;
     box-shadow: none;
+  }
+
+  .founder__portrait-stage {
+    position: relative;
+    display: flow-root;
+    width: 100%;
+    max-width: 340px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
     overflow: visible;
   }
 
+  .founder__arch-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .founder__frame-wide {
+    display: none;
+  }
+
   .founder__cutout {
+    position: relative;
+    z-index: 2;
     display: block;
     width: 100%;
-    max-width: 340px;
     height: auto;
+    margin-top: 6%;
     object-fit: contain;
     object-position: center bottom;
     background: transparent;
@@ -162,153 +208,77 @@ const isGradient = variant === 'studio-gradient';
     border-radius: 0;
     box-shadow: none;
     outline: none;
-    margin: 0;
   }
 
-  .founder--studio-gradient .founder__content-col {
-    order: -1;
-    padding-bottom: 0.75rem;
-  }
-
-  .founder--studio-gradient .eyebrow {
-    color: #f4b183;
-  }
-
-  .founder--studio-gradient .eyebrow::before {
-    background-color: #f4b183;
-  }
-
-  .founder--studio-gradient .founder__heading {
-    color: var(--ink-ivory);
-  }
-
-  .founder--studio-gradient .script-accent {
-    color: #f4ad7c;
-  }
-
-  .founder--studio-gradient .founder__rule {
-    background-color: rgba(244, 173, 124, 0.52);
-    opacity: 1;
-  }
-
-  .founder--studio-gradient .founder__copy {
-    color: rgba(243, 239, 234, 0.86);
-  }
-
-  .founder--studio-gradient .founder__lead {
-    color: var(--ink-ivory);
-  }
-
-  .founder--studio-gradient .founder__pillars {
-    border-top-color: rgba(243, 239, 234, 0.18);
-  }
-
-  .founder--studio-gradient .pillar dt {
-    color: #f4b183;
-  }
-
-  .founder--studio-gradient .pillar dd {
-    color: rgba(243, 239, 234, 0.76);
-  }
-
-  .founder--studio-gradient .btn-editorial {
-    border-color: rgba(243, 239, 234, 0.55);
-    color: var(--ink-ivory);
-  }
-
-  .founder--studio-gradient .btn-editorial:hover {
-    background-color: var(--accent-rust);
-    border-color: var(--accent-rust);
-    color: var(--ink-ivory);
-  }
-
-  .founder__layout {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: clamp(3rem, 6vw, 5.5rem);
-    align-items: start;
-  }
-
-  .founder__visual-col {
-    position: relative;
-    padding-top: 1.5rem;
-    padding-left: clamp(0rem, 2vw, 2rem);
-  }
-
-  .founder__frame-backdrop {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 78%;
-    height: 82%;
-    border: 1px solid rgba(200, 90, 23, 0.25);
-    pointer-events: none;
-  }
-
-  .founder__visual-wrap {
-    position: relative;
-    z-index: 1;
-    max-width: 470px;
-  }
-
-  .founder__plate-note {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    margin-top: 1rem;
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--ink-muted);
-  }
-
+  /* Editorial Narrative Column */
   .founder__content-col {
     display: grid;
-    gap: 1.65rem;
+    gap: 1.5rem;
+    padding-top: 0;
   }
 
-  .founder__header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
+  .founder__identity {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 0.35rem;
+    padding-top: clamp(1.35rem, 2.4vw, 1.85rem);
+    padding-bottom: clamp(0.65rem, 1.4vw, 1rem);
+    border-top: 1px solid rgba(243, 239, 234, 0.18);
+  }
+
+  .founder__autograph {
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-style: normal;
+    font-size: clamp(2.65rem, 4.1vw, 3.45rem);
+    line-height: 1.08;
+    letter-spacing: 0.012em;
+    color: var(--ink-ivory);
+    padding-inline: 0.14em;
+    overflow: visible;
+  }
+
+  .founder__role {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #f4b183;
+    font-weight: 500;
   }
 
   .founder__heading {
-    max-width: 17ch;
+    max-width: 19ch;
+    color: var(--ink-ivory);
   }
 
   .founder__rule {
     width: 100%;
     height: 1.5px;
-    background-color: var(--accent-rust);
-    opacity: 0.45;
+    background-color: rgba(244, 173, 124, 0.52);
   }
 
   .founder__copy {
     display: grid;
-    gap: 1.15rem;
+    gap: 1.05rem;
     max-width: 56ch;
-    color: var(--ink-secondary);
+    color: rgba(243, 239, 234, 0.86);
   }
 
   .founder__lead {
     font-size: var(--text-lead);
     line-height: 1.55;
-    color: var(--ink-primary);
+    color: var(--ink-ivory);
   }
 
   .founder__pillars {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 1.5rem;
-    margin: 0.5rem 0 0;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--rule-hairline);
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1.25rem 1.5rem;
+    margin: 0.25rem 0 0;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgba(243, 239, 234, 0.18);
   }
 
   .pillar dt {
@@ -316,42 +286,108 @@ const isGradient = variant === 'studio-gradient';
     font-size: var(--text-mono);
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--accent-rust);
-    margin-bottom: 0.45rem;
+    color: #f4b183;
+    margin-bottom: 0.38rem;
     font-weight: 500;
   }
 
   .pillar dd {
     margin: 0;
     font-size: var(--text-small);
-    color: var(--ink-muted);
+    color: rgba(243, 239, 234, 0.76);
     line-height: 1.55;
   }
 
+  /* Secondary Editorial Founder Statistics */
+  .founder__stats-wrap {
+    display: grid;
+    gap: 0.7rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgba(243, 239, 234, 0.22);
+  }
+
+  .founder__stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+    margin: 0;
+  }
+
+  .founder-stat {
+    display: grid;
+    gap: 0.28rem;
+    align-content: start;
+  }
+
+  .founder-stat + .founder-stat {
+    padding-left: 1.5rem;
+    border-left: 1px solid rgba(243, 239, 234, 0.22);
+  }
+
+  .founder-stat__value {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(2.15rem, 3.2vw, 2.85rem);
+    line-height: 1;
+    color: var(--ink-ivory);
+    font-variant-numeric: lining-nums tabular-nums;
+    font-feature-settings: 'lnum' 1, 'tnum' 1;
+  }
+
+  .founder-stat__label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #f4b183;
+  }
+
+  .founder__stats-note {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.06em;
+    color: rgba(243, 239, 234, 0.62);
+  }
+
   .founder__footer {
-    padding-top: 0.75rem;
+    padding-top: 0.4rem;
+  }
+
+  .founder__footer .btn-editorial {
+    border-color: rgba(243, 239, 234, 0.55);
+    color: var(--ink-ivory);
+  }
+
+  .founder__footer .btn-editorial:hover {
+    background-color: var(--accent-rust);
+    border-color: var(--accent-rust);
+    color: var(--ink-ivory);
   }
 
   @media (min-width: 768px) {
-    .founder--studio-gradient .founder__layout {
-      grid-template-columns: 1.02fr 1.08fr;
+    .founder {
+      padding-bottom: 0;
+    }
+
+    .founder__layout {
+      grid-template-columns: 0.96fr 1.04fr;
       align-items: end;
-      gap: clamp(1.75rem, 3.5vw, 4.75rem);
+      gap: clamp(2rem, 4vw, 4.5rem);
     }
 
-    .founder--studio-gradient .founder__content-col {
-      order: 0;
-      align-self: center;
-      padding-bottom: var(--section-space);
-    }
-
-    .founder__cutout {
+    .founder__portrait-stage {
       max-width: 470px;
+    }
+
+    .founder__content-col {
+      align-self: center;
+      padding-bottom: clamp(3rem, 5.5vw, 4.75rem);
     }
   }
 
   @media (min-width: 960px) {
-    .founder--studio-gradient {
+    .founder {
       background-image: linear-gradient(
         96deg,
         #b24b16 0%,
@@ -364,17 +400,20 @@ const isGradient = variant === 'studio-gradient';
       );
     }
 
-    .founder__cutout {
-      max-width: 520px;
-    }
-
     .founder__layout {
-      grid-template-columns: 0.92fr 1.08fr;
-      align-items: center;
+      grid-template-columns: 0.94fr 1.06fr;
     }
 
-    .founder--studio-gradient .founder__layout {
-      align-items: end;
+    .founder__portrait-stage {
+      max-width: 515px;
+    }
+
+    .founder__frame-compact {
+      display: none;
+    }
+
+    .founder__frame-wide {
+      display: block;
     }
   }
 </style>

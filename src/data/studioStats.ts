@@ -16,6 +16,7 @@ export interface StudioStatItem {
 
 export const STUDIO_STATS_CONFIG = {
   isTemporaryPreview: true,
+  previewCaption: 'Studio preview baseline — provisional figures pending verified practice records',
   metrics: [
     {
       id: 'landmark-projects',
@@ -46,4 +47,27 @@ export const STUDIO_STATS_CONFIG = {
       detail: 'Multidisciplinary studio & technical collaborators',
     },
   ] satisfies StudioStatItem[],
+} as const;
+
+export interface FounderStatItem {
+  id: string;
+  value: string;
+  label: string;
+}
+
+export const FOUNDER_STATS_CONFIG = {
+  isTemporaryPreview: true,
+  previewNotice: 'Provisional founder baseline figures — replace with verified records before publication',
+  items: [
+    {
+      id: 'projects-delivered',
+      value: '45+',
+      label: 'Projects Delivered',
+    },
+    {
+      id: 'years-experience',
+      value: '12+',
+      label: 'Years of Experience',
+    },
+  ] satisfies FounderStatItem[],
 } as const;
