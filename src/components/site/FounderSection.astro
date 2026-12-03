@@ -4,12 +4,21 @@ import MediaFrame from '../shared/MediaFrame.astro';
 
 interface Props {
   topOffset?: boolean;
+  variant?: 'default' | 'studio-gradient';
 }
 
-const { topOffset = false } = Astro.props;
+const { topOffset = false, variant = 'default' } = Astro.props;
+const isGradient = variant === 'studio-gradient';
 ---
 
-<section id="founder" class:list={['founder', 'section-pad', { 'founder--top-offset': topOffset }]}>
+<section
+  id="founder"
+  class:list={[
+    'founder',
+    'section-pad',
+    { 'founder--top-offset': topOffset, 'founder--studio-gradient': isGradient },
+  ]}
+>
   <div class="container founder__layout">
     <!-- Left Visual Column -->
     <div class="founder__visual-col card-zoom" data-reveal>
@@ -90,6 +99,85 @@ const { topOffset = false } = Astro.props;
 
   .founder--top-offset {
     padding-top: calc(var(--header-height) + var(--section-space));
+  }
+
+  /* Studio Page Only: Seamless Horizontal Rust-Orange to Obsidian-Black Gradient */
+  .founder--studio-gradient {
+    background-color: #141312;
+    background-image: linear-gradient(
+      128deg,
+      #b24b16 0%,
+      #963b10 18%,
+      #732d0f 34%,
+      #4e2011 50%,
+      #301813 67%,
+      #1d1513 84%,
+      #141312 100%
+    );
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    color: var(--ink-ivory);
+    border-bottom: 1px solid var(--rule-hairline-light);
+  }
+
+  .founder--studio-gradient .founder__frame-backdrop {
+    border-color: rgba(243, 239, 234, 0.24);
+  }
+
+  .founder--studio-gradient .founder__plate-note {
+    color: rgba(243, 239, 234, 0.78);
+  }
+
+  .founder--studio-gradient .eyebrow {
+    color: #f4b183;
+  }
+
+  .founder--studio-gradient .eyebrow::before {
+    background-color: #f4b183;
+  }
+
+  .founder--studio-gradient .founder__heading {
+    color: var(--ink-ivory);
+  }
+
+  .founder--studio-gradient .script-accent {
+    color: #f4ad7c;
+  }
+
+  .founder--studio-gradient .founder__rule {
+    background-color: rgba(244, 173, 124, 0.52);
+    opacity: 1;
+  }
+
+  .founder--studio-gradient .founder__copy {
+    color: rgba(243, 239, 234, 0.86);
+  }
+
+  .founder--studio-gradient .founder__lead {
+    color: var(--ink-ivory);
+  }
+
+  .founder--studio-gradient .founder__pillars {
+    border-top-color: rgba(243, 239, 234, 0.18);
+  }
+
+  .founder--studio-gradient .pillar dt {
+    color: #f4b183;
+  }
+
+  .founder--studio-gradient .pillar dd {
+    color: rgba(243, 239, 234, 0.76);
+  }
+
+  .founder--studio-gradient .btn-editorial {
+    border-color: rgba(243, 239, 234, 0.55);
+    color: var(--ink-ivory);
+  }
+
+  .founder--studio-gradient .btn-editorial:hover {
+    background-color: var(--accent-rust);
+    border-color: var(--accent-rust);
+    color: var(--ink-ivory);
   }
 
   .founder__layout {
@@ -203,6 +291,19 @@ const { topOffset = false } = Astro.props;
   }
 
   @media (min-width: 960px) {
+    .founder--studio-gradient {
+      background-image: linear-gradient(
+        96deg,
+        #b24b16 0%,
+        #963b10 18%,
+        #732d0f 34%,
+        #4e2011 50%,
+        #301813 67%,
+        #1d1513 84%,
+        #141312 100%
+      );
+    }
+
     .founder__layout {
       grid-template-columns: 0.92fr 1.08fr;
       align-items: center;

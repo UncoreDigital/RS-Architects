@@ -2,7 +2,6 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DatumMark from '../../components/shared/DatumMark.astro';
 import MediaFrame from '../../components/shared/MediaFrame.astro';
-import NewsletterForm from '../../components/shared/NewsletterForm.astro';
 import ShareBar from '../../components/shared/ShareBar.astro';
 import { getPublicJournalArticleBySlug } from '../../lib/journal';
 import { buildContactHref } from '../../lib/contactLink';
@@ -195,13 +194,6 @@ const articleContactHref = article
           </div>
         </section>
       )}
-
-      <!-- Newsletter -->
-      <section class="article-newsletter">
-        <div class="container">
-          <NewsletterForm variant="editorial" />
-        </div>
-      </section>
     </>
   )}
 </BaseLayout>
@@ -538,13 +530,6 @@ const articleContactHref = article
   .related-card__excerpt {
     font-size: var(--text-small);
     color: var(--ink-secondary);
-  }
-
-  .article-newsletter {
-    background-color: var(--surface-parchment);
-    background-image: var(--canvas-bg);
-    background-size: 640px auto;
-    padding-block: clamp(2.25rem, 4.5vw, 3.5rem);
   }
 
   @media (min-width: 760px) {

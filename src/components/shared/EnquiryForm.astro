@@ -273,10 +273,15 @@ const initialMessage =
           return;
         }
 
+        if (data.duplicate) {
+          showMessage('Thank you. Your enquiry was already received cleanly.', false);
+          return;
+        }
+
         const emailNote = data.emailSent
           ? ' A confirmation email has been sent to your inbox.'
           : '';
-        showMessage(`Thank you. We have received your message.${emailNote}`, false);
+        showMessage(`Thank you. Your enquiry has been saved for our studio team.${emailNote}`, false);
         form.reset();
       } catch {
         showMessage('Connection error while sending. Your message was kept so you can try again.', true);

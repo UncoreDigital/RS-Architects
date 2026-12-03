@@ -212,6 +212,9 @@ const isContactActive = isActiveRoute('/contact');
       </div>
     </div>
   </div>
+
+  <!-- Temporary Floating Theme Confirmation -->
+  <div class="theme-toast" role="status" aria-live="polite" aria-atomic="true" hidden data-theme-toast></div>
 </header>
 
 <script>
@@ -222,6 +225,31 @@ const isContactActive = isActiveRoute('/contact');
   const drawerLinks = document.querySelectorAll('[data-drawer-link]');
   const themeButtons = document.querySelectorAll('[data-theme-toggle]');
   const themeLabels = document.querySelectorAll('[data-theme-label]');
+  const themeToast = document.querySelector('[data-theme-toast]') as HTMLElement | null;
+
+  let toastHideTimer: number | undefined;
+  let toastRemoveTimer: number | undefined;
+
+  const showThemeToast = (theme: string) => {
+    if (!themeToast) return;
+    window.clearTimeout(toastHideTimer);
+    window.clearTimeout(toastRemoveTimer);
+
+    themeToast.textContent = theme === 'dark' ? 'Switched to Dark Mode' : 'Switched to Light Mode';
+    themeToast.removeAttribute('hidden');
+
+    // Restart fade transition cleanly on rapid repeated toggles
+    themeToast.classList.remove('is-visible');
+    void themeToast.offsetWidth;
+    themeToast.classList.add('is-visible');
+
+    toastHideTimer = window.setTimeout(() => {
+      themeToast.classList.remove('is-visible');
+      toastRemoveTimer = window.setTimeout(() => {
+        themeToast.setAttribute('hidden', '');
+      }, 220);
+    }, 1050);
+  };
 
   const syncThemeUi = (theme: string) => {
     const isDark = theme === 'dark';
@@ -250,6 +278,7 @@ const isContactActive = isActiveRoute('/contact');
         // ignore storage errors
       }
       syncThemeUi(nextTheme);
+      showThemeToast(nextTheme);
     });
   });
 
@@ -626,6 +655,45 @@ const isContactActive = isActiveRoute('/contact');
     font-size: 0.75rem;
     letter-spacing: 0.1em;
     color: var(--ink-ivory-muted);
+  }
+
+  .theme-toast {
+    position: fixed;
+    top: calc(var(--header-height) + 0.65rem);
+    right: var(--gutter);
+    z-index: 120;
+    pointer-events: none;
+    padding: 0.48rem 0.9rem;
+    background-color: var(--surface-elevated);
+    color: var(--ink-primary);
+    border: 1px solid var(--accent-rust);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition:
+      opacity 180ms var(--ease-architectural),
+      transform 180ms var(--ease-architectural);
+  }
+
+  .theme-toast.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .theme-toast[hidden] {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .theme-toast {
+      transition: opacity 0.01ms !important;
+      transform: none !important;
+    }
   }
 
   @media (min-width: 1080px) {

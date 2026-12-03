@@ -1,6 +1,5 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import NewsletterForm from '../../components/shared/NewsletterForm.astro';
 import { getPublicJournalArticles } from '../../lib/journal';
 
 const { articles } = await getPublicJournalArticles();
@@ -114,13 +113,6 @@ const initialCategory =
           );
         })}
       </div>
-    </div>
-  </section>
-
-  <!-- Newsletter Subscription Band -->
-  <section id="newsletter" class="journal-newsletter">
-    <div class="container">
-      <NewsletterForm variant="editorial" />
     </div>
   </section>
 </BaseLayout>
@@ -410,14 +402,6 @@ const initialCategory =
     .blog-entry__media:focus-visible {
       border-color: var(--accent-rust);
     }
-  }
-
-  /* Newsletter Band */
-  .journal-newsletter {
-    background-color: var(--surface-plaster);
-    background-image: var(--canvas-bg-plaster);
-    background-size: 640px auto;
-    padding-block: clamp(2.5rem, 5vw, 4rem);
   }
 
   /* Tablet: 2 columns */

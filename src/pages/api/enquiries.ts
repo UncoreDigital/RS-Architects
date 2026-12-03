@@ -1,39 +1,31 @@
 import type { APIRoute } from 'astro';
 import { sendEnquiryEmails } from '../../lib/mailer';
+import { cleanText, createRateLimiter, getClientIp, isValidEmail } from '../../lib/request';
 import { createSupabasePublicClient } from '../../lib/supabase';
 
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX_REQUESTS = 5;
-const rateBuckets = new Map<string, number[]>();
+const DUPLICATE_WINDOW_MS = 90 * 1000;
+const isRateLimited = createRateLimiter(RATE_WINDOW_MS, RATE_MAX_REQUESTS);
+const recentSubmissions = new Map<string, number>();
 
-function cleanText(value: unknown, maxLen: number): string {
-  if (typeof value !== 'string') return '';
-  return value
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
-    .trim()
-    .slice(0, maxLen);
+function getFingerprint(email: string, projectType: string | null, message: string): string {
+  return `${email}::${projectType || ''}::${message.slice(0, 200)}`;
 }
 
-function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
-}
-
-function getClientIp(request: Request): string {
-  const xff = request.headers.get('x-forwarded-for');
-  if (xff) return xff.split(',')[0].trim();
-  return request.headers.get('x-real-ip') || 'local';
-}
-
-function isRateLimited(ip: string): boolean {
+function isDuplicateSubmission(email: string, projectType: string | null, message: string): boolean {
   const now = Date.now();
-  const timestamps = (rateBuckets.get(ip) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
-  if (timestamps.length >= RATE_MAX_REQUESTS) {
-    rateBuckets.set(ip, timestamps);
-    return true;
+  for (const [key, ts] of recentSubmissions.entries()) {
+    if (now - ts >= DUPLICATE_WINDOW_MS) {
+      recentSubmissions.delete(key);
+    }
   }
-  timestamps.push(now);
-  rateBuckets.set(ip, timestamps);
-  return false;
+  const prev = recentSubmissions.get(getFingerprint(email, projectType, message));
+  return Boolean(prev && now - prev < DUPLICATE_WINDOW_MS);
+}
+
+function recordSubmission(email: string, projectType: string | null, message: string): void {
+  recentSubmissions.set(getFingerprint(email, projectType, message), Date.now());
 }
 
 export const POST: APIRoute = async ({ request }) => {
@@ -92,6 +84,19 @@ export const POST: APIRoute = async ({ request }) => {
     );
   }
 
+  if (isDuplicateSubmission(email, projectType, message)) {
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        duplicate: true,
+        saved: true,
+        emailConfigured: true,
+        emailSent: false,
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }
+    );
+  }
+
   const supabase = createSupabasePublicClient();
   if (!supabase) {
     return new Response(JSON.stringify({ error: 'Database service is not configured.' }), {
@@ -136,6 +141,8 @@ export const POST: APIRoute = async ({ request }) => {
     );
   }
 
+  recordSubmission(email, projectType, message);
+
   const emailResult = await sendEnquiryEmails({
     name,
     email,
@@ -147,11 +154,26 @@ export const POST: APIRoute = async ({ request }) => {
     submittedAtIso: new Date().toISOString(),
   });
 
+  if (!emailResult.configured) {
+    console.warn(
+      '[RS Architects /api/enquiries] Enquiry stored in Supabase, but SMTP is not configured. Missing env variables:',
+      emailResult.missingVars.join(', ')
+    );
+  } else if (!emailResult.sent) {
+    console.error(
+      `[RS Architects /api/enquiries] Enquiry stored in Supabase, but SMTP delivery failed (studioSent=${emailResult.studioSent}, acknowledgementSent=${emailResult.acknowledgementSent}):`,
+      emailResult.error || 'Unknown SMTP error'
+    );
+  }
+
   return new Response(
     JSON.stringify({
       ok: true,
+      saved: true,
       emailConfigured: emailResult.configured,
       emailSent: emailResult.sent,
+      studioEmailSent: emailResult.studioSent,
+      acknowledgementSent: emailResult.acknowledgementSent,
     }),
     {
       status: 201,

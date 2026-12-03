@@ -1,4 +1,6 @@
 ---
+import ArchitecturalSketch from '../shared/ArchitecturalSketch.astro';
+
 interface JournalSpread {
   folio: string;
   scale: string;
@@ -64,9 +66,8 @@ const journalSpreads: JournalSpread[] = [
           Notes from shared <span class="script-accent testimonials-script">spaces.</span>
         </h2>
       </div>
-      <p class="testimonials__sub">
-        Turn the spreads of this studio monograph to preview how architectural drawings pair with sample client reflection layouts.
-      </p>
+
+      <ArchitecturalSketch variant="axonometric-volume" tone="light-ink" class="testimonials__sketch" />
     </div>
 
     <!-- Fixed-Size Interactive Open Architecture Monograph -->

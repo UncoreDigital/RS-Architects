@@ -1,6 +1,7 @@
 ---
 import DatumMark from '../shared/DatumMark.astro';
 import MediaFrame from '../shared/MediaFrame.astro';
+import ArchitecturalSketch from '../shared/ArchitecturalSketch.astro';
 import { getPublicProjects } from '../../lib/projects';
 import { buildContactHref } from '../../lib/contactLink';
 
@@ -31,13 +32,7 @@ const cardRatios = ['4 / 5', '4 / 3', '4 / 5'] as const;
         </h2>
       </div>
 
-      <div class="projects__header-right">
-        <p class="projects__intro">
-          {error
-            ? error
-            : 'Selected residential, commercial, and interior projects showing how our studio approaches layout, daylight, and natural materials.'}
-        </p>
-      </div>
+      <ArchitecturalSketch variant="cantilever-section" tone="dark-ink" class="projects__sketch" />
     </header>
 
     <div class="projects__rule" data-reveal-rule></div>
@@ -340,6 +335,10 @@ const cardRatios = ['4 / 5', '4 / 3', '4 / 5'] as const;
   @media (min-width: 960px) {
     .projects__header {
       grid-template-columns: 1.15fr 0.85fr;
+    }
+
+    .projects__sketch {
+      justify-self: end;
     }
 
     .project-lead {

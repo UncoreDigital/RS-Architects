@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DatumMark from '../../components/shared/DatumMark.astro';
 import MediaFrame from '../../components/shared/MediaFrame.astro';
+import ArchitecturalSketch from '../../components/shared/ArchitecturalSketch.astro';
 import { STUDIO_SERVICES } from '../../data/servicesData';
 import { buildContactHref } from '../../lib/contactLink';
 
@@ -70,9 +71,6 @@ const approachPillars = [
             Clear stages, quiet <span class="script-accent script-accent--ink">precision.</span>
           </h2>
         </div>
-        <p class="approach-head__note">
-          Every commission adapts to its budget, site constraints, and timeline through three disciplined stages.
-        </p>
       </div>
 
       <div class="approach-grid">
@@ -101,6 +99,7 @@ const approachPillars = [
           Focused architectural work across <em>spaces &amp; scales.</em>
         </h2>
       </div>
+      <ArchitecturalSketch variant="elevation-span" tone="dark-ink" class="services-editorial__sketch" />
     </div>
 
     <div class="services-sequence">
@@ -457,6 +456,10 @@ const approachPillars = [
     .services-editorial__intro {
       grid-template-columns: 1.25fr 0.75fr;
       gap: 3rem;
+    }
+
+    .services-editorial__sketch {
+      justify-self: end;
     }
 
     .approach-grid {

@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import DatumMark from '../../components/shared/DatumMark.astro';
 import MediaFrame from '../../components/shared/MediaFrame.astro';
 import ShareBar from '../../components/shared/ShareBar.astro';
+import ArchitecturalSketch from '../../components/shared/ArchitecturalSketch.astro';
 import { getPublicProjectBySlug } from '../../lib/projects';
 import { buildContactHref } from '../../lib/contactLink';
 
@@ -163,6 +164,7 @@ const canonicalUrl = Astro.site
                   Spaces, light, and <em>materials.</em>
                 </h2>
               </div>
+              <ArchitecturalSketch variant="perspective-ray" tone="dark-ink" />
             </header>
 
             <div class="gallery-grid">
