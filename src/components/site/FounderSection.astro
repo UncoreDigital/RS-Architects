@@ -21,27 +21,39 @@ const isGradient = variant === 'studio-gradient';
 >
   <div class="container founder__layout">
     <!-- Left Visual Column -->
-    <div class="founder__visual-col card-zoom" data-reveal>
-      <div class="founder__frame-backdrop drafting-grid" aria-hidden="true"></div>
-      <div class="founder__visual-wrap card-zoom__media">
-        <MediaFrame
-          src="/images/demo/TRY2.png"
-          alt="Architect sketching plans on a drafting table"
-          ratio="4 / 5"
-          tone="plaster"
+    {isGradient ? (
+      <div class="founder__visual-col founder__visual-col--cutout" data-reveal>
+        <img
+          src="/images/demo/TRY.png"
+          alt="Roshan Shah, Principal Architect at RS Architects"
+          class="founder__cutout"
+          loading="eager"
+          decoding="async"
         />
       </div>
-      <div class="founder__plate-note">
-        <DatumMark size={14} accent />
-        <span>Roshan Shah, Principal Architect</span>
+    ) : (
+      <div class="founder__visual-col card-zoom" data-reveal>
+        <div class="founder__frame-backdrop drafting-grid" aria-hidden="true"></div>
+        <div class="founder__visual-wrap card-zoom__media">
+          <MediaFrame
+            src="/images/demo/TRY2.png"
+            alt="Roshan Shah, Principal Architect at RS Architects"
+            ratio="4 / 5"
+            tone="plaster"
+          />
+        </div>
+        <div class="founder__plate-note">
+          <DatumMark size={14} accent />
+          <span>Roshan Shah, Principal Architect</span>
+        </div>
       </div>
-    </div>
+    )}
 
     <!-- Right Editorial Narrative Column -->
     <div class="founder__content-col" data-reveal>
       <div class="founder__header">
         <p class="eyebrow">
-          <span>Founder &amp; Practice</span>
+          <span>{isGradient ? 'Roshan Shah · Principal Architect' : 'Founder & Practice'}</span>
         </p>
       </div>
 
@@ -118,14 +130,44 @@ const isGradient = variant === 'studio-gradient';
     background-repeat: no-repeat;
     color: var(--ink-ivory);
     border-bottom: 1px solid var(--rule-hairline-light);
+    padding-bottom: 0;
   }
 
-  .founder--studio-gradient .founder__frame-backdrop {
-    border-color: rgba(243, 239, 234, 0.24);
+  .founder--studio-gradient .founder__layout {
+    gap: clamp(2rem, 4.5vw, 4.5rem);
   }
 
-  .founder--studio-gradient .founder__plate-note {
-    color: rgba(243, 239, 234, 0.78);
+  .founder__visual-col--cutout {
+    padding: 0;
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .founder__cutout {
+    display: block;
+    width: 100%;
+    max-width: 340px;
+    height: auto;
+    object-fit: contain;
+    object-position: center bottom;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    outline: none;
+    margin: 0;
+  }
+
+  .founder--studio-gradient .founder__content-col {
+    order: -1;
+    padding-bottom: 0.75rem;
   }
 
   .founder--studio-gradient .eyebrow {
@@ -290,6 +332,24 @@ const isGradient = variant === 'studio-gradient';
     padding-top: 0.75rem;
   }
 
+  @media (min-width: 768px) {
+    .founder--studio-gradient .founder__layout {
+      grid-template-columns: 1.02fr 1.08fr;
+      align-items: end;
+      gap: clamp(1.75rem, 3.5vw, 4.75rem);
+    }
+
+    .founder--studio-gradient .founder__content-col {
+      order: 0;
+      align-self: center;
+      padding-bottom: var(--section-space);
+    }
+
+    .founder__cutout {
+      max-width: 470px;
+    }
+  }
+
   @media (min-width: 960px) {
     .founder--studio-gradient {
       background-image: linear-gradient(
@@ -304,9 +364,17 @@ const isGradient = variant === 'studio-gradient';
       );
     }
 
+    .founder__cutout {
+      max-width: 520px;
+    }
+
     .founder__layout {
       grid-template-columns: 0.92fr 1.08fr;
       align-items: center;
+    }
+
+    .founder--studio-gradient .founder__layout {
+      align-items: end;
     }
   }
 </style>

@@ -1,5 +1,10 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro';
+import {
+  buildEnquiryReplyMailto,
+  cleanMailtoRecipient,
+  isValidMailtoEmail,
+} from '../../../lib/replyMailto';
 import type { ContactEnquiryRow } from '../../../types/database';
 
 const adminUser = Astro.locals.adminUser;
@@ -25,31 +30,9 @@ const counts = {
   completed: enquiries.filter((e) => e.status === 'completed').length,
 };
 
-const cleanEmailAddr = (raw: string) =>
-  raw.replace(/[\r\n\u0000-\u001F\u007F\s]/g, '').trim();
-
-const buildReplyMailto = (item: {
-  name?: string;
-  email?: string;
-  project_type?: string | null;
-  location?: string | null;
-}) => {
-  const to = cleanEmailAddr(item.email || '');
-  if (!to) return '#';
-  const safeType = (item.project_type || 'Architectural').trim();
-  const subject = `Re: RS Architects Enquiry (${safeType})`;
-  const locationLine = item.location ? ` in ${item.location.trim()}` : '';
-  const body = [
-    `Dear ${item.name?.trim() || 'Client'},`,
-    '',
-    `Thank you for reaching out to RS Architects regarding your ${safeType.toLowerCase()} enquiry${locationLine}.`,
-    '',
-    '',
-    'Best regards,',
-    'RS Architects',
-  ].join('\n');
-  return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-};
+const firstReply = enquiries.length > 0 ? buildEnquiryReplyMailto(enquiries[0]) : null;
+const firstEmailAddr = enquiries.length > 0 ? cleanMailtoRecipient(enquiries[0].email) : '';
+const firstEmailValid = Boolean(firstEmailAddr && isValidMailtoEmail(firstEmailAddr));
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-IN', {
@@ -186,8 +169,12 @@ const formatDate = (iso: string) =>
               <div>
                 <dt>Email</dt>
                 <dd>
-                  <a href={enquiries[0].email ? `mailto:${cleanEmailAddr(enquiries[0].email)}` : '#'} data-detail-email>
-                    {enquiries[0].email}
+                  <a
+                    href={firstEmailValid ? `mailto:${firstEmailAddr}` : '#invalid-email'}
+                    aria-disabled={firstEmailValid ? undefined : 'true'}
+                    data-detail-email
+                  >
+                    {enquiries[0].email || 'Not provided'}
                   </a>
                 </dd>
               </div>
@@ -215,7 +202,14 @@ const formatDate = (iso: string) =>
             </div>
 
             <div class="enq-detail__actions">
-              <a href={buildReplyMailto(enquiries[0])} class="btn-editorial" data-detail-reply>
+              <a
+                href={firstReply?.href || '#invalid-email'}
+                class:list={['btn-editorial', { 'is-disabled': !firstReply?.valid }]}
+                aria-disabled={firstReply?.valid ? undefined : 'true'}
+                data-detail-reply
+                data-reply-valid={firstReply?.valid ? 'true' : 'false'}
+                data-reply-recipient={firstReply?.recipient || ''}
+              >
                 <span>Reply via Email</span>
               </a>
               <button type="button" class="btn-delete" data-detail-delete data-current-id={enquiries[0].id}>
@@ -230,6 +224,12 @@ const formatDate = (iso: string) =>
 </AdminLayout>
 
 <script>
+  import {
+    buildEnquiryReplyMailto,
+    cleanMailtoRecipient,
+    isValidMailtoEmail,
+  } from '../../../lib/replyMailto';
+
   const feedbackEl = document.querySelector('[data-enq-feedback]') as HTMLElement | null;
   const filterBtns = document.querySelectorAll('[data-enq-filter]');
   const searchInput = document.querySelector('[data-enq-search]') as HTMLInputElement | null;
@@ -268,44 +268,30 @@ const formatDate = (iso: string) =>
     });
   };
 
-  const cleanMailAddr = (raw: string) =>
-    String(raw || '').replace(/[\r\n\u0000-\u001F\u007F\s]/g, '').trim();
-
-  const buildMailtoHref = (payload: {
-    name?: string;
-    email?: string;
-    project_type?: string | null;
-    location?: string | null;
-  }) => {
-    const to = cleanMailAddr(payload.email || '');
-    if (!to) return '#';
-    const safeType = String(payload.project_type || 'Architectural').trim();
-    const subject = `Re: RS Architects Enquiry (${safeType})`;
-    const locationLine = payload.location ? ` in ${String(payload.location).trim()}` : '';
-    const body = [
-      `Dear ${String(payload.name || 'Client').trim()},`,
-      '',
-      `Thank you for reaching out to RS Architects regarding your ${safeType.toLowerCase()} enquiry${locationLine}.`,
-      '',
-      '',
-      'Best regards,',
-      'RS Architects',
-    ].join('\n');
-    return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  };
-
   const selectItem = (card: HTMLElement) => {
     const payload = JSON.parse(card.dataset.payload || '{}');
     items.forEach((el) => el.classList.toggle('is-selected', el === card));
 
-    const safeEmail = cleanMailAddr(payload.email || '');
+    const safeEmail = cleanMailtoRecipient(payload.email || '');
+    const emailIsValid = Boolean(safeEmail && isValidMailtoEmail(safeEmail));
+    const reply = buildEnquiryReplyMailto(payload);
+
     if (detailName) detailName.textContent = payload.name || '';
     if (detailDate) detailDate.textContent = payload.formattedDate || '';
     if (detailEmail) {
-      detailEmail.textContent = payload.email || '';
-      detailEmail.href = safeEmail ? `mailto:${safeEmail}` : '#';
+      detailEmail.textContent = payload.email || 'Not provided';
+      detailEmail.href = emailIsValid ? `mailto:${safeEmail}` : '#invalid-email';
+      if (emailIsValid) detailEmail.removeAttribute('aria-disabled');
+      else detailEmail.setAttribute('aria-disabled', 'true');
     }
-    if (detailReply) detailReply.href = buildMailtoHref(payload);
+    if (detailReply) {
+      detailReply.href = reply.href;
+      detailReply.dataset.replyValid = reply.valid ? 'true' : 'false';
+      detailReply.dataset.replyRecipient = reply.recipient;
+      detailReply.classList.toggle('is-disabled', !reply.valid);
+      if (reply.valid) detailReply.removeAttribute('aria-disabled');
+      else detailReply.setAttribute('aria-disabled', 'true');
+    }
     if (detailPhone) detailPhone.textContent = payload.phone || 'Not provided';
     if (detailType) detailType.textContent = payload.project_type || 'Not specified';
     if (detailLocation) detailLocation.textContent = payload.location || 'Not specified';
@@ -319,6 +305,24 @@ const formatDate = (iso: string) =>
       detailDelete.dataset.currentId = payload.id;
     }
   };
+
+  detailReply?.addEventListener('click', (event) => {
+    const isValid = detailReply.dataset.replyValid === 'true';
+    const recipient = detailReply.dataset.replyRecipient || '';
+    if (!isValid || !recipient) {
+      event.preventDefault();
+      showFeedback('Cannot open email client: this enquiry does not have a valid visitor email address.', true);
+      return;
+    }
+    showFeedback(`Opening your default email application to draft a reply to ${recipient}.`);
+  });
+
+  detailEmail?.addEventListener('click', (event) => {
+    if (detailEmail.getAttribute('aria-disabled') === 'true') {
+      event.preventDefault();
+      showFeedback('Cannot open email client: this enquiry does not have a valid visitor email address.', true);
+    }
+  });
 
   items.forEach((card) => {
     card.querySelector('[data-open-enq]')?.addEventListener('click', () => selectItem(card));
@@ -717,6 +721,11 @@ const formatDate = (iso: string) =>
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
+  }
+
+  .enq-detail__actions .btn-editorial.is-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 
   .btn-delete {
