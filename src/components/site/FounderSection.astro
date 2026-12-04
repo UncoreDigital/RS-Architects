@@ -63,9 +63,9 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
       <div class="founder__rule" data-reveal-rule></div>
 
       <div class="founder__copy">
-        <p class="founder__lead">
-          Led by <strong>Roshan Shah</strong>, RS Architects designs practical, calming spaces shaped around each site,
-          climate, and daily routine.
+        <p>
+          Led by <span style="font-weight: bold;">Roshan Shah</span>, RS Architects designs practical,
+          calming spaces shaped around each site, climate, and daily routine.
         </p>
         <p>
           We prefer honest, natural materials like concrete, lime plaster, stone, and timber over short-lived trends.
@@ -90,7 +90,7 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
       </dl> -->
 
       <div class="founder__identity">
-        <p class="founder__autograph">Roshan Shah</p>
+        <p class="founder-autograph">Roshan Shah</p>
         <p class="founder__role">Principal Architect</p>
       </div>
 
@@ -227,14 +227,15 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
     border-top: 1px solid rgba(243, 239, 234, 0.18);
   }
 
-  .founder__autograph {
-    font-family: var(--font-script);
+  .founder-autograph {
+    font-family: 'Mrs Saint Delafield', var(--font-script);
     font-weight: 400;
     font-style: normal;
-    font-size: clamp(2.65rem, 4.1vw, 3.45rem);
-    line-height: 1.08;
-    letter-spacing: 0.012em;
+    font-size: clamp(2.75rem, 4.6vw, 4.15rem);
+    line-height: 1.02;
+    letter-spacing: 0.015em;
     color: var(--ink-ivory);
+    text-align: center;
     padding-inline: 0.14em;
     overflow: visible;
   }
@@ -263,13 +264,12 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
     display: grid;
     gap: 1.05rem;
     max-width: 56ch;
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    font-weight: 400;
+    line-height: 1.65;
+    letter-spacing: normal;
     color: rgba(243, 239, 234, 0.86);
-  }
-
-  .founder__lead {
-    font-size: var(--text-lead);
-    line-height: 1.55;
-    color: var(--ink-ivory);
   }
 
   .founder__pillars {

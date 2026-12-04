@@ -89,7 +89,7 @@ const journalSpreads: JournalSpread[] = [
           <div class="book-page book-page--right" data-base-right></div>
           <div class="book-spine" aria-hidden="true"></div>
 
-          <div class="book-flipper" data-book-flipper hidden aria-hidden="true">
+          <div class="book-flipper" data-book-flipper aria-hidden="true">
             <div class="book-flipper__face book-flipper__face--front" data-flip-front></div>
             <div class="book-flipper__face book-flipper__face--back" data-flip-back></div>
           </div>
@@ -104,7 +104,6 @@ const journalSpreads: JournalSpread[] = [
             class="book-btn"
             data-book-prev
             aria-label="Previous spread"
-            disabled
           >
             <span aria-hidden="true">&larr;</span>
             <span>Previous</span>
@@ -337,8 +336,13 @@ const journalSpreads: JournalSpread[] = [
         return;
       }
 
-      let currentIndex = 0;
-      let activeTurnCleanup: (() => void) | null = null;
+      const leftHtmlCache = spreads.map((s) => renderLeftPageHtml(s));
+      const rightHtmlCache = spreads.map((s, idx) => renderRightPageHtml(s, idx, spreads.length));
+
+      let displayedIndex = 0;
+      let isTurning = false;
+      let activeFinish: (() => void) | null = null;
+      const turnQueue: Array<{ dir: 'next' | 'prev'; targetIndex?: number }> = [];
 
       const prefersReducedMotion = () =>
         typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -370,9 +374,12 @@ const journalSpreads: JournalSpread[] = [
 
       const canUse3D = detect3DSupport();
 
+      const normalizeIndex = (idx: number) => ((idx % spreads.length) + spreads.length) % spreads.length;
+
+      const getTargetForDirection = (fromIdx: number, dir: 'next' | 'prev') =>
+        dir === 'next' ? normalizeIndex(fromIdx + 1) : normalizeIndex(fromIdx - 1);
+
       const syncControls = (idx: number) => {
-        prevBtn.disabled = idx <= 0;
-        nextBtn.disabled = idx >= spreads.length - 1;
         counterEl.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(spreads.length).padStart(2, '0')}`;
         dotBtns.forEach((btn, i) => {
           const active = i === idx;
@@ -382,38 +389,47 @@ const journalSpreads: JournalSpread[] = [
       };
 
       const renderStaticSpread = (idx: number) => {
-        const s = spreads[idx];
-        if (!s) return;
-        baseLeft.innerHTML = renderLeftPageHtml(s);
-        baseRight.innerHTML = renderRightPageHtml(s, idx, spreads.length);
-        syncControls(idx);
+        const norm = normalizeIndex(idx);
+        baseLeft.innerHTML = leftHtmlCache[norm];
+        baseRight.innerHTML = rightHtmlCache[norm];
+        syncControls(norm);
       };
 
       const resetFlipperClasses = () => {
         flipper.classList.remove('is-mobile-flip', 'is-turning-next', 'is-turning-prev');
       };
 
-      const goToSpread = (targetIndex: number) => {
-        if (targetIndex < 0 || targetIndex >= spreads.length) return;
+      const hideFlipper = () => {
+        flipper.classList.remove('is-active', 'is-mobile-flip', 'is-turning-next', 'is-turning-prev');
+      };
 
-        // If an animation is currently running, finalize it immediately so rapid clicks never lock navigation
-        if (activeTurnCleanup) {
-          activeTurnCleanup();
-          activeTurnCleanup = null;
-        }
+      const startTurn = (fromIndex: number, targetIndex: number, dir: 'next' | 'prev') => {
+        const normFrom = normalizeIndex(fromIndex);
+        const normTarget = normalizeIndex(targetIndex);
 
-        if (targetIndex === currentIndex) return;
-
-        if (prefersReducedMotion()) {
-          currentIndex = targetIndex;
-          renderStaticSpread(currentIndex);
+        if (normTarget === normFrom) {
+          isTurning = false;
+          hideFlipper();
+          syncControls(normFrom);
           return;
         }
 
+        if (prefersReducedMotion()) {
+          turnQueue.length = 0;
+          isTurning = false;
+          displayedIndex = normTarget;
+          hideFlipper();
+          renderStaticSpread(displayedIndex);
+          return;
+        }
+
+        // Sync counter & dots immediately when turn begins
+        syncControls(normTarget);
+
         // Graceful fade fallback when browser lacks reliable 3D transform-style/backface-visibility
         if (!canUse3D) {
-          currentIndex = targetIndex;
-          renderStaticSpread(currentIndex);
+          displayedIndex = normTarget;
+          renderStaticSpread(displayedIndex);
           spreadEl.classList.remove('is-fade-turning');
           void spreadEl.offsetWidth;
           spreadEl.classList.add('is-fade-turning');
@@ -425,63 +441,53 @@ const journalSpreads: JournalSpread[] = [
             window.clearTimeout(fadeTimer);
             spreadEl.removeEventListener('animationend', onFadeEnd);
             spreadEl.classList.remove('is-fade-turning');
-            if (activeTurnCleanup === finishFade) activeTurnCleanup = null;
+            activeFinish = null;
+            if (turnQueue.length > 0 && !prefersReducedMotion()) {
+              const nextReq = turnQueue.shift()!;
+              const nextTarget =
+                typeof nextReq.targetIndex === 'number'
+                  ? normalizeIndex(nextReq.targetIndex)
+                  : getTargetForDirection(displayedIndex, nextReq.dir);
+              startTurn(displayedIndex, nextTarget, nextReq.dir);
+            } else {
+              isTurning = false;
+            }
           };
           const onFadeEnd = (e: AnimationEvent) => {
             if (e.target === spreadEl) finishFade();
           };
-          const fadeTimer = window.setTimeout(finishFade, 360);
+          const fadeTimer = window.setTimeout(finishFade, 320);
           spreadEl.addEventListener('animationend', onFadeEnd);
-          activeTurnCleanup = finishFade;
+          activeFinish = finishFade;
           return;
         }
 
-        const prevIndex = currentIndex;
-        const direction = targetIndex > prevIndex ? 'next' : 'prev';
-        const current = spreads[prevIndex];
-        const next = spreads[targetIndex];
         const mobile = isMobileLayout();
 
-        // Update logical index and UI controls right away so navigation state stays responsive
-        currentIndex = targetIndex;
-        syncControls(currentIndex);
-
         resetFlipperClasses();
-        flipper.removeAttribute('hidden');
 
         if (mobile) {
-          if (direction === 'next') {
-            baseRight.innerHTML = renderRightPageHtml(next, targetIndex, spreads.length);
-            flipFront.innerHTML = renderRightPageHtml(current, prevIndex, spreads.length);
-            flipBack.innerHTML = '';
-            void flipper.offsetWidth;
-            flipper.classList.add('is-mobile-flip', 'is-turning-next');
-          } else {
-            baseRight.innerHTML = renderRightPageHtml(current, prevIndex, spreads.length);
-            flipFront.innerHTML = renderRightPageHtml(next, targetIndex, spreads.length);
-            flipBack.innerHTML = '';
-            void flipper.offsetWidth;
-            flipper.classList.add('is-mobile-flip', 'is-turning-prev');
-          }
+          baseRight.innerHTML = dir === 'next' ? rightHtmlCache[normTarget] : rightHtmlCache[normFrom];
+          flipFront.innerHTML = dir === 'next' ? rightHtmlCache[normFrom] : rightHtmlCache[normTarget];
+          flipBack.innerHTML = '';
+        } else if (dir === 'next') {
+          baseLeft.innerHTML = leftHtmlCache[normFrom];
+          baseRight.innerHTML = rightHtmlCache[normTarget];
+          flipFront.innerHTML = rightHtmlCache[normFrom];
+          flipBack.innerHTML = leftHtmlCache[normTarget];
         } else {
-          if (direction === 'next') {
-            baseLeft.innerHTML = renderLeftPageHtml(current);
-            baseRight.innerHTML = renderRightPageHtml(next, targetIndex, spreads.length);
-            flipFront.innerHTML = renderRightPageHtml(current, prevIndex, spreads.length);
-            flipBack.innerHTML = renderLeftPageHtml(next);
-            void flipper.offsetWidth;
-            flipper.classList.add('is-turning-next');
-          } else {
-            baseLeft.innerHTML = renderLeftPageHtml(next);
-            baseRight.innerHTML = renderRightPageHtml(current, prevIndex, spreads.length);
-            flipFront.innerHTML = renderLeftPageHtml(current);
-            flipBack.innerHTML = renderRightPageHtml(next, targetIndex, spreads.length);
-            void flipper.offsetWidth;
-            flipper.classList.add('is-turning-prev');
-          }
+          baseLeft.innerHTML = leftHtmlCache[normTarget];
+          baseRight.innerHTML = rightHtmlCache[normFrom];
+          flipFront.innerHTML = leftHtmlCache[normFrom];
+          flipBack.innerHTML = rightHtmlCache[normTarget];
         }
 
-        const durationMs = mobile ? 540 : 740;
+        void flipper.offsetWidth;
+        flipper.classList.add('is-active');
+        if (mobile) flipper.classList.add('is-mobile-flip');
+        flipper.classList.add(dir === 'next' ? 'is-turning-next' : 'is-turning-prev');
+
+        const durationMs = mobile ? 420 : 560;
         let finished = false;
 
         const finishTurn = () => {
@@ -489,10 +495,25 @@ const journalSpreads: JournalSpread[] = [
           finished = true;
           window.clearTimeout(safetyTimer);
           flipper.removeEventListener('animationend', onAnimEnd);
-          flipper.setAttribute('hidden', '');
-          resetFlipperClasses();
-          renderStaticSpread(currentIndex);
-          if (activeTurnCleanup === finishTurn) activeTurnCleanup = null;
+          activeFinish = null;
+          displayedIndex = normTarget;
+
+          // Update both base pages beneath the landed flipper before releasing or chaining
+          baseLeft.innerHTML = leftHtmlCache[displayedIndex];
+          baseRight.innerHTML = rightHtmlCache[displayedIndex];
+
+          if (turnQueue.length > 0 && !prefersReducedMotion()) {
+            const nextReq = turnQueue.shift()!;
+            const nextTarget =
+              typeof nextReq.targetIndex === 'number'
+                ? normalizeIndex(nextReq.targetIndex)
+                : getTargetForDirection(displayedIndex, nextReq.dir);
+            startTurn(displayedIndex, nextTarget, nextReq.dir);
+          } else {
+            isTurning = false;
+            hideFlipper();
+            syncControls(displayedIndex);
+          }
         };
 
         const onAnimEnd = (event: AnimationEvent) => {
@@ -501,33 +522,76 @@ const journalSpreads: JournalSpread[] = [
           }
         };
 
-        // Never depend solely on animationend/transitionend: guaranteed timeout safety fallback
-        const safetyTimer = window.setTimeout(finishTurn, durationMs + 90);
+        // Fallback guard only triggers if browser skips animationend (e.g., background tab)
+        const safetyTimer = window.setTimeout(finishTurn, durationMs + 100);
         flipper.addEventListener('animationend', onAnimEnd);
-        activeTurnCleanup = finishTurn;
+        activeFinish = finishTurn;
 
-        // If browser computed animation failed to start (e.g., none), resolve safely without stalling
         if (window.getComputedStyle(flipper).animationName === 'none') {
           finishTurn();
         }
       };
 
+      const requestTurn = (dir: 'next' | 'prev', explicitTarget?: number) => {
+        if (spreads.length <= 1) return;
+
+        if (prefersReducedMotion()) {
+          if (activeFinish) activeFinish();
+          turnQueue.length = 0;
+          isTurning = false;
+          const target =
+            typeof explicitTarget === 'number'
+              ? normalizeIndex(explicitTarget)
+              : getTargetForDirection(displayedIndex, dir);
+          displayedIndex = target;
+          hideFlipper();
+          renderStaticSpread(displayedIndex);
+          return;
+        }
+
+        if (isTurning) {
+          if (typeof explicitTarget === 'number') {
+            turnQueue.length = 0;
+            turnQueue.push({ dir, targetIndex: normalizeIndex(explicitTarget) });
+          } else if (turnQueue.length < spreads.length - 1) {
+            turnQueue.push({ dir });
+          }
+          return;
+        }
+
+        const nextTarget =
+          typeof explicitTarget === 'number'
+            ? normalizeIndex(explicitTarget)
+            : getTargetForDirection(displayedIndex, dir);
+        if (nextTarget === displayedIndex) return;
+
+        isTurning = true;
+        startTurn(displayedIndex, nextTarget, dir);
+      };
+
       renderStaticSpread(0);
 
-      prevBtn.addEventListener('click', () => goToSpread(currentIndex - 1));
-      nextBtn.addEventListener('click', () => goToSpread(currentIndex + 1));
+      prevBtn.addEventListener('click', () => requestTurn('prev'));
+      nextBtn.addEventListener('click', () => requestTurn('next'));
 
       dotBtns.forEach((btn, idx) => {
-        btn.addEventListener('click', () => goToSpread(idx));
+        btn.addEventListener('click', () => {
+          const refIdx = turnQueue.length > 0 && typeof turnQueue[turnQueue.length - 1].targetIndex === 'number'
+            ? turnQueue[turnQueue.length - 1].targetIndex!
+            : displayedIndex;
+          if (idx === refIdx && !isTurning) return;
+          const dir = idx > displayedIndex ? 'next' : 'prev';
+          requestTurn(dir, idx);
+        });
       });
 
       bookRoot.addEventListener('keydown', (event) => {
         if (event.key === 'ArrowRight') {
           event.preventDefault();
-          goToSpread(currentIndex + 1);
+          requestTurn('next');
         } else if (event.key === 'ArrowLeft') {
           event.preventDefault();
-          goToSpread(currentIndex - 1);
+          requestTurn('prev');
         }
       });
 
@@ -547,8 +611,8 @@ const journalSpreads: JournalSpread[] = [
           const dx = e.changedTouches[0].clientX - touchStartX;
           const dy = e.changedTouches[0].clientY - touchStartY;
           if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-            if (dx < 0) goToSpread(currentIndex + 1);
-            else goToSpread(currentIndex - 1);
+            if (dx < 0) requestTurn('next');
+            else requestTurn('prev');
           }
         },
         { passive: true }
@@ -686,6 +750,7 @@ const journalSpreads: JournalSpread[] = [
     width: 100%;
     color: #141312;
     overflow: hidden;
+    transform: translateZ(0);
   }
 
   .book-page--left {
@@ -705,19 +770,23 @@ const journalSpreads: JournalSpread[] = [
     justify-content: space-between;
     position: relative;
     background-color: #f5f0e7;
-    background-image:
-      linear-gradient(to bottom, rgba(20, 19, 18, 0.03) 1px, transparent 1px),
-      url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.045'/%3E%3C/svg%3E");
-    background-size: 100% 28px, auto;
+    background-image: linear-gradient(to bottom, rgba(20, 19, 18, 0.035) 1px, transparent 1px);
+    background-size: 100% 28px;
   }
 
   :global(.page-sheet--left) {
-    background: linear-gradient(to right, #f5f0e7 0%, #f5f0e7 83%, #e5dccd 96%, #cfc3b0 100%);
+    background:
+      linear-gradient(to bottom, rgba(20, 19, 18, 0.025) 1px, transparent 1px),
+      linear-gradient(to right, #f5f0e7 0%, #f5f0e7 83%, #e5dccd 96%, #cfc3b0 100%);
+    background-size: 100% 28px, 100% 100%;
     border-right: 1px solid rgba(20, 19, 18, 0.14);
   }
 
   :global(.page-sheet--right) {
-    background: linear-gradient(to left, #f5f0e7 0%, #f5f0e7 83%, #e5dccd 96%, #cfc3b0 100%);
+    background:
+      linear-gradient(to bottom, rgba(20, 19, 18, 0.025) 1px, transparent 1px),
+      linear-gradient(to left, #f5f0e7 0%, #f5f0e7 83%, #e5dccd 96%, #cfc3b0 100%);
+    background-size: 100% 28px, 100% 100%;
   }
 
   /* Subtle Corner Registration Crosshairs */
@@ -916,19 +985,49 @@ const journalSpreads: JournalSpread[] = [
     z-index: 25;
     pointer-events: none;
     will-change: transform;
+    visibility: hidden;
+    opacity: 0;
   }
 
-  .book-flipper[hidden] {
-    display: none;
+  .book-flipper.is-active {
+    visibility: visible;
+    opacity: 1;
   }
 
   .book-flipper__face {
     position: absolute;
     inset: 0;
+    background-color: #f5f0e7;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
     overflow: hidden;
     color: #141312;
+  }
+
+  .book-flipper__face::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(to right, rgba(20, 19, 18, 0.22), rgba(20, 19, 18, 0.04));
+    opacity: 0;
+  }
+
+  .book-flipper.is-turning-next .book-flipper__face::after,
+  .book-flipper.is-turning-prev .book-flipper__face::after {
+    animation: flipShade 560ms cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
+  }
+
+  @keyframes flipShade {
+    0% {
+      opacity: 0;
+    }
+    48% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
   }
 
   .book-flipper__face--front {
@@ -944,68 +1043,62 @@ const journalSpreads: JournalSpread[] = [
   }
 
   .book-flipper.is-mobile-flip.is-turning-next {
-    animation: mobileTurnNext 540ms cubic-bezier(0.35, 0.08, 0.2, 1) forwards;
+    animation: mobileTurnNext 420ms cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
   }
 
   .book-flipper.is-mobile-flip.is-turning-prev {
-    animation: mobileTurnPrev 540ms cubic-bezier(0.35, 0.08, 0.2, 1) forwards;
+    animation: mobileTurnPrev 420ms cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
+  }
+
+  .book-flipper.is-mobile-flip .book-flipper__face::after {
+    animation-duration: 420ms;
   }
 
   @keyframes mobileTurnNext {
     0% {
       transform: translateZ(2px) rotateY(0deg);
-      box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+      opacity: 1;
     }
-    50% {
-      transform: translateZ(2px) rotateY(-92deg);
-      box-shadow: -18px 8px 28px rgba(0, 0, 0, 0.42);
+    65% {
+      transform: translateZ(2px) rotateY(-78deg);
+      opacity: 0.94;
     }
     100% {
-      transform: translateZ(2px) rotateY(-170deg);
+      transform: translateZ(2px) rotateY(-120deg);
       opacity: 0;
     }
   }
 
   @keyframes mobileTurnPrev {
     0% {
-      transform: translateZ(2px) rotateY(-145deg);
-      opacity: 0.25;
-      box-shadow: -18px 8px 28px rgba(0, 0, 0, 0.35);
+      transform: translateZ(2px) rotateY(-120deg);
+      opacity: 0;
+    }
+    35% {
+      transform: translateZ(2px) rotateY(-78deg);
+      opacity: 0.94;
     }
     100% {
       transform: translateZ(2px) rotateY(0deg);
       opacity: 1;
-      box-shadow: 0 0 0 rgba(0, 0, 0, 0);
     }
   }
 
   @keyframes desktopTurnNext {
     0% {
       transform: translateZ(2px) rotateY(0deg);
-      box-shadow: 0 0 0 rgba(0, 0, 0, 0);
-    }
-    48% {
-      transform: translateZ(2px) rotateY(-88deg);
-      box-shadow: -22px 12px 42px rgba(20, 19, 18, 0.38);
     }
     100% {
       transform: translateZ(2px) rotateY(-180deg);
-      box-shadow: 0 0 0 rgba(0, 0, 0, 0);
     }
   }
 
   @keyframes desktopTurnPrev {
     0% {
       transform: translateZ(2px) rotateY(0deg);
-      box-shadow: 0 0 0 rgba(0, 0, 0, 0);
-    }
-    48% {
-      transform: translateZ(2px) rotateY(88deg);
-      box-shadow: 22px 12px 42px rgba(20, 19, 18, 0.38);
     }
     100% {
       transform: translateZ(2px) rotateY(180deg);
-      box-shadow: 0 0 0 rgba(0, 0, 0, 0);
     }
   }
 
@@ -1146,14 +1239,14 @@ const journalSpreads: JournalSpread[] = [
       left: 50%;
       width: 50%;
       transform-origin: left center;
-      animation: desktopTurnNext 740ms cubic-bezier(0.35, 0.08, 0.2, 1) forwards;
+      animation: desktopTurnNext 560ms cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
     }
 
     .book-flipper.is-turning-prev {
       left: 0;
       width: 50%;
       transform-origin: right center;
-      animation: desktopTurnPrev 740ms cubic-bezier(0.35, 0.08, 0.2, 1) forwards;
+      animation: desktopTurnPrev 560ms cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
     }
 
     .book-controls {
