@@ -57,7 +57,6 @@ export interface FounderStatItem {
 
 export const FOUNDER_STATS_CONFIG = {
   isTemporaryPreview: true,
-  previewNotice: 'Provisional founder baseline figures — replace with verified records before publication',
   items: [
     {
       id: 'projects-delivered',
@@ -66,7 +65,7 @@ export const FOUNDER_STATS_CONFIG = {
     },
     {
       id: 'years-experience',
-      value: '12+',
+      value: '20+',
       label: 'Years of Experience',
     },
   ] satisfies FounderStatItem[],

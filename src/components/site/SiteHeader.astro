@@ -334,24 +334,38 @@ const isContactActive = isActiveRoute('/contact');
     right: 0;
     z-index: 100;
     height: var(--header-height);
-    backdrop-filter: blur(8px);
-    transition:
-      background-color var(--duration-medium) var(--ease-architectural),
-      color var(--duration-medium) var(--ease-architectural),
-      border-color var(--duration-medium) var(--ease-architectural);
+    border-bottom: none;
+    box-shadow: none;
+    outline: none;
   }
 
   .site-header--dark-hero {
     color: var(--ink-ivory);
-    border-bottom: 1px solid rgba(243, 239, 234, 0.14);
-    background-color: rgba(20, 19, 18, 0.42);
+    background-color: transparent;
+    background-image: none;
+    border-bottom: none;
+    box-shadow: none;
   }
 
   .site-header--light,
   .site-header.is-scrolled {
-    background-color: var(--header-scrolled-bg);
+    background-color: var(--surface-parchment);
+    background-image: var(--canvas-bg);
+    background-size: 640px auto;
+    background-repeat: repeat;
+    background-position: center top;
     color: var(--ink-primary);
-    border-bottom: 1px solid var(--rule-hairline);
+    border-bottom: none;
+    box-shadow: none;
+  }
+
+  :global(html[data-theme='dark']) .site-header--light,
+  :global(html[data-theme='dark']) .site-header.is-scrolled {
+    background-color: var(--surface-parchment);
+    background-image: none;
+    color: var(--ink-primary);
+    border-bottom: none;
+    box-shadow: none;
   }
 
   .site-header__inner {
