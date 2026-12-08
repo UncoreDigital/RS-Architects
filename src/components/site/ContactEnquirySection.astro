@@ -34,15 +34,29 @@ const sectionContactHref = buildContactHref({
         </div>
 
         <div class="contact__detail-block">
-          <span class="contact__label">Demo Map Location</span>
-          <p class="contact__value">{STUDIO_INFO.location.shortAddress}</p>
+          <span class="contact__label">Phone</span>
+          <a href={STUDIO_INFO.contact.phoneHref} class="contact__value contact__link">
+            {STUDIO_INFO.contact.phoneDisplay}
+          </a>
+        </div>
+
+        <div class="contact__detail-block">
+          <span class="contact__label">Studio Location</span>
+          <a
+            href={STUDIO_INFO.location.mapUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="contact__value contact__link"
+          >
+            {STUDIO_INFO.location.shortAddress}
+          </a>
           <a
             href={STUDIO_INFO.location.mapUrl}
             target="_blank"
             rel="noopener noreferrer"
             class="contact__map-link"
           >
-            Open Disneyland Demo Location &nearr;
+            Open in Google Maps &nearr;
           </a>
         </div>
       </div>
@@ -117,6 +131,16 @@ const sectionContactHref = buildContactHref({
   .contact__value {
     font-size: var(--text-body);
     color: var(--ink-primary);
+  }
+
+  .contact__link {
+    justify-self: start;
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .contact__link:hover {
+    color: var(--accent-rust);
   }
 
   .contact__map-link {

@@ -1,19 +1,20 @@
+const STUDIO_ADDRESS = 'Shivam Monvera, PRL Colony, Bodakdev, Ahmedabad, Gujarat 380059';
+const STUDIO_MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(STUDIO_ADDRESS)}`;
+
 /**
  * Centralised studio location and contact details.
- * Update these values once final studio contact details are confirmed.
  */
 export const STUDIO_INFO = {
   name: 'RS Architects',
   founder: 'Roshan Shah',
-  // Temporary demonstration map redirection (Disneyland Park) until the final studio location is confirmed.
   location: {
-    isTemporaryDemo: true,
-    label: 'Temporary Demo Map Pin: Disneyland Park, Anaheim, CA',
-    shortAddress: '1313 Disneyland Dr, Anaheim, CA 92802',
-    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Disneyland+Park+1313+Disneyland+Dr+Anaheim+CA+92802',
-    coordinatesLabel: '33.8121° N, 117.9190° W (Temporary Demo Pin)',
+    isTemporaryDemo: false,
+    shortAddress: STUDIO_ADDRESS,
+    mapUrl: STUDIO_MAPS_URL,
   },
   contact: {
+    phoneDisplay: '9638950936',
+    phoneHref: 'tel:+919638950936',
     emailNote: 'Available via the contact form below',
     hours: 'Monday to Friday, by appointment',
   },

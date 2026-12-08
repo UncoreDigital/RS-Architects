@@ -47,8 +47,14 @@ const footerContactHref = buildContactHref({
       <div class="footer-col">
         <h2 class="footer-col__heading">Studio Location</h2>
         <div class="footer-col__body">
-          <p class="footer-col__primary">{STUDIO_INFO.location.shortAddress}</p>
-          <p class="footer-col__secondary">{STUDIO_INFO.location.label}</p>
+          <a
+            href={STUDIO_INFO.location.mapUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="footer-col__primary footer-col__inline-link"
+          >
+            {STUDIO_INFO.location.shortAddress}
+          </a>
           <a
             href={STUDIO_INFO.location.mapUrl}
             target="_blank"
@@ -65,6 +71,12 @@ const footerContactHref = buildContactHref({
         <h2 class="footer-col__heading">Studio Hours</h2>
         <div class="footer-col__body">
           <p class="footer-col__primary">{STUDIO_INFO.contact.hours}</p>
+          <p class="footer-col__secondary">
+            Phone:{' '}
+            <a href={STUDIO_INFO.contact.phoneHref} class="footer-col__inline-link">
+              {STUDIO_INFO.contact.phoneDisplay}
+            </a>
+          </p>
           <p class="footer-col__secondary">{STUDIO_INFO.contact.emailNote}</p>
           <a href={footerContactHref} class="footer-col__action footer-col__action--ivory">
             <span>Contact Us</span>
@@ -219,6 +231,16 @@ const footerContactHref = buildContactHref({
   .footer-col__secondary {
     color: var(--ink-ivory-muted);
     font-size: 0.8125rem;
+  }
+
+  .footer-col__inline-link {
+    color: inherit;
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .footer-col__inline-link:hover {
+    color: var(--accent-rust-bright);
   }
 
   .footer-col__action {

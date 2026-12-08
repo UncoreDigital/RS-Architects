@@ -50,7 +50,7 @@ const commissionSteps = [
   <!-- Main Directory & Form Split -->
   <section class="contact-main section-pad">
     <div class="container contact-main__grid">
-      <!-- Left: Studio Details & Temporary Demo Map Redirect -->
+      <!-- Left: Studio Details & Location Map -->
       <div class="contact-directory" data-reveal>
         <div class="directory-block">
           <h2 class="directory-block__heading">Studio Details</h2>
@@ -60,19 +60,35 @@ const commissionSteps = [
               <dd>{STUDIO_INFO.contact.emailNote}</dd>
             </div>
             <div>
+              <dt>Phone</dt>
+              <dd>
+                <a href={STUDIO_INFO.contact.phoneHref} class="directory-inline-link">
+                  {STUDIO_INFO.contact.phoneDisplay}
+                </a>
+              </dd>
+            </div>
+            <div>
               <dt>Hours</dt>
               <dd>{STUDIO_INFO.contact.hours}</dd>
             </div>
             <div>
+              <dt>Address</dt>
               <dd>
-                <p>{STUDIO_INFO.location.shortAddress}</p>
+                <a
+                  href={STUDIO_INFO.location.mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="directory-inline-link"
+                >
+                  {STUDIO_INFO.location.shortAddress}
+                </a>
                 <a
                   href={STUDIO_INFO.location.mapUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   class="directory-map-cta"
                 >
-                  Open Disneyland Location in Maps &nearr;
+                  Open in Google Maps &nearr;
                 </a>
               </dd>
             </div>
@@ -114,8 +130,8 @@ const commissionSteps = [
             </div>
 
             <figcaption class="site-plan-card__caption">
-              <span>{STUDIO_INFO.location.label}</span>
-              <span class="site-plan-card__sub">Temporary demo pin until final studio address is confirmed.</span>
+              <span>{STUDIO_INFO.location.shortAddress}</span>
+              <span class="site-plan-card__sub">Open exact studio address in Google Maps</span>
             </figcaption>
           </figure>
         </a>
@@ -261,6 +277,17 @@ const commissionSteps = [
     color: var(--ink-primary);
     display: grid;
     gap: 0.45rem;
+  }
+
+  .directory-inline-link {
+    justify-self: start;
+    color: var(--ink-primary);
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-architectural);
+  }
+
+  .directory-inline-link:hover {
+    color: var(--accent-rust);
   }
 
   .directory-map-cta {
