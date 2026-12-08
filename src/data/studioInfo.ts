@@ -13,7 +13,7 @@ export const STUDIO_INFO = {
     mapUrl: STUDIO_MAPS_URL,
   },
   contact: {
-    phoneDisplay: '9638950936',
+    phoneDisplay: '+91 96389 50936',
     phoneHref: 'tel:+919638950936',
     emailNote: 'Available via the contact form below',
     hours: 'Monday to Friday, by appointment',
