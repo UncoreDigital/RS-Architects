@@ -25,6 +25,15 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
   fill="none"
   aria-hidden="true"
 >
+  <g class="founder__frame-mobile">
+    <path
+      d="M -24 1560 L -24 8 L 1024 8 L 1024 1560"
+      stroke="rgba(243, 239, 234, 0.52)"
+      stroke-width="1"
+      vector-effect="non-scaling-stroke"
+    />
+  </g>
+
   <g class="founder__frame-compact">
     <path
       d="M 205 1290 L -45 1290 L -45 8 L 1045 8 L 1045 880 L 750 880"
@@ -45,7 +54,7 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
 </svg>
 
         <img
-          src="/images/demo/TRY.png"
+          src="/images/demo/TRYY.png"
           alt="Roshan Shah, Principal Architect at RS Architects"
           class="founder__cutout"
           loading="eager"
@@ -125,13 +134,13 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
   .founder {
     background-color: #141312;
     background-image: linear-gradient(
-      128deg,
+      166deg,
       #b24b16 0%,
       #963b10 18%,
       #732d0f 34%,
-      #4e2011 50%,
-      #301813 67%,
-      #1d1513 84%,
+      #4e2011 52%,
+      #301813 70%,
+      #1d1513 86%,
       #141312 100%
     );
     background-size: 100% 100%;
@@ -140,8 +149,8 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
     border-bottom: 1px solid var(--rule-hairline-light);
     overflow-x: clip;
     scroll-margin-top: var(--header-height);
-    padding-top: clamp(3rem, 4.8vw, 4rem);
-    padding-bottom: clamp(3rem, 6vw, 4.75rem);
+    padding-top: clamp(2.25rem, 5vw, 3rem);
+    padding-bottom: clamp(2.5rem, 6vw, 3.5rem);
   }
 
   .founder--top-offset {
@@ -151,7 +160,7 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
   .founder__layout {
     display: grid;
     grid-template-columns: 1fr;
-    gap: clamp(2.25rem, 5vw, 4.75rem);
+    gap: clamp(1.75rem, 4.5vw, 2.5rem);
     align-items: start;
   }
 
@@ -164,6 +173,7 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
     margin: 0;
     background: transparent;
     border: none;
+    border-bottom: 1px solid rgba(243, 239, 234, 0.24);
     border-radius: 0;
     box-shadow: none;
   }
@@ -172,7 +182,7 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
     position: relative;
     display: flow-root;
     width: 100%;
-    max-width: 340px;
+    max-width: clamp(232px, 72vw, 320px);
     background: transparent;
     border: none;
     box-shadow: none;
@@ -190,6 +200,7 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
     overflow: visible;
   }
 
+  .founder__frame-compact,
   .founder__frame-wide {
     display: none;
   }
@@ -367,6 +378,17 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
 
   @media (min-width: 768px) {
     .founder {
+      background-image: linear-gradient(
+        128deg,
+        #b24b16 0%,
+        #963b10 18%,
+        #732d0f 34%,
+        #4e2011 50%,
+        #301813 67%,
+        #1d1513 84%,
+        #141312 100%
+      );
+      padding-top: clamp(3rem, 4.8vw, 4rem);
       padding-bottom: 0;
     }
 
@@ -376,8 +398,20 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
       gap: clamp(2rem, 4vw, 4.5rem);
     }
 
+    .founder__visual-col {
+      border-bottom: none;
+    }
+
     .founder__portrait-stage {
       max-width: 470px;
+    }
+
+    .founder__frame-mobile {
+      display: none;
+    }
+
+    .founder__frame-compact {
+      display: block;
     }
 
     .founder__content-col {

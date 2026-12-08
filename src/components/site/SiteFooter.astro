@@ -75,11 +75,13 @@ const footerContactHref = buildContactHref({
     </div>
 
     <div class="site-footer__bottom">
-      <p>&copy; {currentYear} {STUDIO_INFO.name}. All rights reserved.</p>
-      <p class="site-footer__credit">
-        Designed by{' '}
-        <a href="https://uncoredigital.com/" target="_blank" rel="noopener noreferrer">Uncore Digital</a>
-      </p>
+      <div class="site-footer__legal">
+        <p>&copy; {currentYear} {STUDIO_INFO.name}. All rights reserved.</p>
+        <p class="site-footer__credit">
+          Designed by{' '}
+          <a href="https://uncoredigital.com/" target="_blank" rel="noopener noreferrer">Uncore Digital</a>
+        </p>
+      </div>
     </div>
   </div>
 </footer>
@@ -112,25 +114,34 @@ const footerContactHref = buildContactHref({
   .site-footer__brand-copy {
     display: flex;
     flex-direction: column;
+    gap: 0.14rem;
+    font-size: 1rem;
     line-height: 1.15;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   .site-footer__title {
     font-family: var(--font-sans);
-    font-size: 0.875rem;
+    font-size: 0.9375em;
     font-weight: 600;
     letter-spacing: 0.15em;
     text-transform: uppercase;
     color: var(--ink-ivory);
+    white-space: nowrap;
   }
 
   .site-footer__tagline {
     font-family: var(--font-mono);
-    font-size: 0.65rem;
-    letter-spacing: 0.1em;
+    font-size: 0.75em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     opacity: 0.72;
     color: var(--ink-ivory);
+    white-space: nowrap;
+    width: max-content;
+    transform: scale(0.75);
+    transform-origin: left top;
   }
 
   .site-footer__cta {
@@ -242,12 +253,18 @@ const footerContactHref = buildContactHref({
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.65rem 1.5rem;
+    justify-content: flex-start;
     padding-top: 1.5rem;
     font-family: var(--font-mono);
     font-size: 0.75rem;
     color: var(--ink-ivory-muted);
+  }
+
+  .site-footer__legal {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem 1.75rem;
   }
 
   .site-footer__credit {
@@ -287,6 +304,12 @@ const footerContactHref = buildContactHref({
     .site-footer__bottom {
       flex-direction: row;
       align-items: center;
+    }
+
+    .site-footer__legal {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: baseline;
     }
   }
 </style>

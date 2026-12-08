@@ -399,23 +399,38 @@ const isContactActive = isActiveRoute('/contact');
   .brand__text {
     display: flex;
     flex-direction: column;
+    gap: 0.14rem;
+    font-size: clamp(0.76rem, 3.6vw, 1rem);
     line-height: 1.15;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   .brand__name {
     font-family: var(--font-sans);
-    font-size: 0.875rem;
+    font-size: 0.9375em;
     font-weight: 600;
     letter-spacing: 0.15em;
     text-transform: uppercase;
+    white-space: nowrap;
   }
 
   .brand__sub {
     font-family: var(--font-mono);
-    font-size: 0.65rem;
-    letter-spacing: 0.1em;
+    font-size: 0.75em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     opacity: 0.72;
+    white-space: nowrap;
+    width: max-content;
+    transform: scale(0.75);
+    transform-origin: left top;
+  }
+
+  @media (min-width: 460px) {
+    .brand__text {
+      font-size: 1rem;
+    }
   }
 
   .desktop-nav {
@@ -707,6 +722,29 @@ const isContactActive = isActiveRoute('/contact');
     .theme-toast {
       transition: opacity 0.01ms !important;
       transform: none !important;
+    }
+  }
+
+  @media (max-width: 400px) {
+    .site-header__inner {
+      gap: 0.45rem;
+    }
+
+    .brand {
+      gap: 0.45rem;
+    }
+
+    :global(.brand__logo .brand-logo__img) {
+      height: 44px;
+    }
+
+    .mobile-controls {
+      gap: 0.4rem;
+    }
+
+    .menu-toggle {
+      padding: 0.42rem 0.62rem;
+      gap: 0.45rem;
     }
   }
 
