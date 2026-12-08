@@ -18,40 +18,31 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
     <div class="founder__visual-col" data-reveal>
       <div class="founder__portrait-stage">
         <svg
-  class="founder__arch-frame"
-  viewBox="0 0 1000 1560"
-  preserveAspectRatio="none"
-  overflow="visible"
-  fill="none"
-  aria-hidden="true"
->
-  <g class="founder__frame-mobile">
-    <path
-      d="M -24 1560 L -24 8 L 1024 8 L 1024 1560"
-      stroke="rgba(243, 239, 234, 0.52)"
-      stroke-width="1"
-      vector-effect="non-scaling-stroke"
-    />
-  </g>
+          class="founder__arch-frame"
+          viewBox="0 0 1000 1560"
+          preserveAspectRatio="none"
+          overflow="visible"
+          fill="none"
+          aria-hidden="true"
+        >
+          <g class="founder__frame-compact">
+            <path
+              d="M 205 1290 L -45 1290 L -45 8 L 1045 8 L 1045 880 L 750 880"
+              stroke="rgba(243, 239, 234, 0.52)"
+              stroke-width="1"
+              vector-effect="non-scaling-stroke"
+            />
+          </g>
 
-  <g class="founder__frame-compact">
-    <path
-      d="M 205 1290 L -45 1290 L -45 8 L 1045 8 L 1045 880 L 750 880"
-      stroke="rgba(243, 239, 234, 0.52)"
-      stroke-width="1"
-      vector-effect="non-scaling-stroke"
-    />
-  </g>
-
-  <g class="founder__frame-wide">
-    <path
-      d="M 205 1290 L -75 1290 L -75 8 L 1075 8 L 1075 880 L 750 880"
-      stroke="rgba(243, 239, 234, 0.52)"
-      stroke-width="1"
-      vector-effect="non-scaling-stroke"
-    />
-  </g>
-</svg>
+          <g class="founder__frame-wide">
+            <path
+              d="M 205 1290 L -75 1290 L -75 8 L 1075 8 L 1075 880 L 750 880"
+              stroke="rgba(243, 239, 234, 0.52)"
+              stroke-width="1"
+              vector-effect="non-scaling-stroke"
+            />
+          </g>
+        </svg>
 
         <img
           src="/images/demo/TRYY.png"
@@ -61,6 +52,12 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
           decoding="async"
         />
       </div>
+    </div>
+
+    <!-- Mobile-Only Standalone Founder Name Immediately Below Portrait -->
+    <div class="founder__identity founder__identity--mobile">
+      <p class="founder-autograph">Roshan Shah</p>
+      <p class="founder__role">Principal Architect</p>
     </div>
 
     <!-- Right Editorial Narrative Column -->
@@ -98,7 +95,7 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
         </div>
       </dl> -->
 
-      <div class="founder__identity">
+      <div class="founder__identity founder__identity--desktop">
         <p class="founder-autograph">Roshan Shah</p>
         <p class="founder__role">Principal Architect</p>
       </div>
@@ -160,7 +157,7 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
   .founder__layout {
     display: grid;
     grid-template-columns: 1fr;
-    gap: clamp(1.75rem, 4.5vw, 2.5rem);
+    gap: clamp(1.25rem, 3.8vw, 1.75rem);
     align-items: start;
   }
 
@@ -191,6 +188,7 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
   }
 
   .founder__arch-frame {
+    display: none;
     position: absolute;
     inset: 0;
     width: 100%;
@@ -233,6 +231,16 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
     justify-items: center;
     text-align: center;
     gap: 0.35rem;
+  }
+
+  .founder__identity--mobile {
+    padding-top: 0.15rem;
+    padding-bottom: clamp(1.1rem, 3vw, 1.35rem);
+    border-bottom: 1px solid rgba(243, 239, 234, 0.18);
+  }
+
+  .founder__identity--desktop {
+    display: none;
     padding-top: clamp(1.35rem, 2.4vw, 1.85rem);
     padding-bottom: clamp(0.65rem, 1.4vw, 1rem);
     border-top: 1px solid rgba(243, 239, 234, 0.18);
@@ -261,7 +269,12 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
   }
 
   .founder__heading {
-    max-width: 19ch;
+    width: 100%;
+    max-width: min(26ch, 100%);
+    margin-inline: auto;
+    padding-inline: clamp(0.5rem, 3vw, 1.25rem);
+    text-align: center;
+    text-wrap: balance;
     color: var(--ink-ivory);
   }
 
@@ -406,12 +419,29 @@ const { topOffset = false, showStudioButton = true } = Astro.props;
       max-width: 470px;
     }
 
-    .founder__frame-mobile {
-      display: none;
+    .founder__arch-frame {
+      display: block;
     }
 
     .founder__frame-compact {
       display: block;
+    }
+
+    .founder__identity--mobile {
+      display: none;
+    }
+
+    .founder__identity--desktop {
+      display: grid;
+    }
+
+    .founder__heading {
+      width: auto;
+      max-width: 19ch;
+      margin-inline: 0;
+      padding-inline: 0;
+      text-align: left;
+      text-wrap: initial;
     }
 
     .founder__content-col {

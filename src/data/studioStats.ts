@@ -60,7 +60,7 @@ export const FOUNDER_STATS_CONFIG = {
   items: [
     {
       id: 'projects-delivered',
-      value: '45+',
+      value: '150+',
       label: 'Projects Delivered',
     },
     {
