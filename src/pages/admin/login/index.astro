@@ -21,20 +21,7 @@ const initialError =
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <script is:inline>
-      (function () {
-        try {
-          var saved = localStorage.getItem('rs-theme');
-          var theme =
-            saved === 'light' || saved === 'dark'
-              ? saved
-              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'dark'
-                : 'light';
-          document.documentElement.setAttribute('data-theme', theme);
-        } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'light');
-        }
-      })();
+      document.documentElement.setAttribute('data-theme', 'light');
     </script>
     <title>Admin Sign In — RS Architects</title>
     <link rel="icon" type="image/png" href="/images/rs-logo.png" />
@@ -46,10 +33,10 @@ const initialError =
       rel="stylesheet"
     />
   </head>
-  <body class="login-page drafting-grid--dark">
+  <body class="login-page">
     <main class="login-shell">
       <div class="login-top-brand">
-        <BrandLogo variant="white" height={58} />
+        <BrandLogo variant="transparent" height={58} />
       </div>
       <div class="login-card">
         <div class="login-card__head">
@@ -167,11 +154,19 @@ const initialError =
 <style>
   .login-page {
     min-height: 100vh;
-    background-color: var(--surface-charcoal);
-    color: var(--ink-primary);
+    background-color: #f3efea;
+    background-image: none;
+    color: #141312;
     display: grid;
     place-items: center;
     padding: 1.5rem;
+  }
+
+  .login-page::before,
+  .login-page::after {
+    content: none;
+    display: none;
+    background-image: none;
   }
 
   .login-shell {
@@ -187,10 +182,9 @@ const initialError =
   }
 
   .login-card {
-    background-color: var(--surface-parchment);
-    background-image: var(--canvas-bg);
-    background-size: 640px auto;
-    border: 1px solid rgba(200, 90, 23, 0.45);
+    background-color: #ffffff;
+    background-image: none;
+    border: 1px solid rgba(20, 19, 18, 0.16);
     padding: clamp(1.75rem, 4vw, 2.75rem);
     display: grid;
     gap: 1.5rem;
@@ -240,7 +234,7 @@ const initialError =
   .login-card__desc code {
     font-family: var(--font-mono);
     font-size: 0.8em;
-    background-color: var(--surface-plaster);
+    background-color: #f3efea;
     padding: 0.1rem 0.35rem;
   }
 

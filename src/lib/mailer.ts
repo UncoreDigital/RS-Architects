@@ -29,13 +29,15 @@ export interface SmtpConfig {
   user: string;
   pass: string;
   studioEmail: string;
+  contactCcEmail: string;
   mailFrom: string;
 }
 
 function getEnv(name: string): string {
   const procVal = process.env[name];
   if (typeof procVal === 'string' && procVal.trim()) return procVal.trim();
-  const metaVal = (import.meta.env as Record<string, unknown>)[name];
+  const metaEnv = import.meta.env as Record<string, unknown> | undefined;
+  const metaVal = metaEnv?.[name];
   return typeof metaVal === 'string' ? metaVal.trim() : '';
 }
 
@@ -69,6 +71,7 @@ export function getSmtpConfig(): SmtpConfig {
   const user = getEnv('SMTP_USER');
   const pass = getEnv('SMTP_PASS');
   const studioEmail = getEnv('STUDIO_EMAIL');
+  const contactCcEmail = getEnv('CONTACT_CC_EMAIL');
   const rawMailFrom = getEnv('MAIL_FROM');
 
   const port = Number(rawPort || '587');
@@ -97,6 +100,7 @@ export function getSmtpConfig(): SmtpConfig {
     user,
     pass,
     studioEmail,
+    contactCcEmail,
     mailFrom,
   };
 }
@@ -133,6 +137,7 @@ export async function sendEnquiryEmails(payload: EnquiryEmailPayload): Promise<E
     const headerSafeName = stripHeaderCrlf(payload.name);
     const headerSafeEmail = stripHeaderCrlf(payload.email);
     const headerSafeType = stripHeaderCrlf(payload.projectType || 'General');
+    const headerSafeCc = stripHeaderCrlf(cfg.contactCcEmail);
     const submittedLabel = formatSubmissionDate(payload.submittedAtIso);
 
     const safeName = escapeHtml(payload.name);
@@ -144,10 +149,17 @@ export async function sendEnquiryEmails(payload: EnquiryEmailPayload): Promise<E
     const safeSubmitted = escapeHtml(submittedLabel);
     const safeMessage = escapeHtml(payload.message).replace(/\n/g, '<br />');
 
+    console.info('[RS Architects /lib/mailer] Sending studio enquiry notification', {
+      hasCcConfigured: Boolean(headerSafeCc),
+      cc: headerSafeCc || null,
+      to: stripHeaderCrlf(cfg.studioEmail),
+    });
+
     // 1. Studio Notification Email
     await transporter.sendMail({
       from: cfg.mailFrom,
       to: cfg.studioEmail,
+      cc: headerSafeCc || undefined,
       replyTo: headerSafeEmail,
       subject: `New Architectural Enquiry: ${headerSafeName} (${headerSafeType})`,
       text: [

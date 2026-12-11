@@ -31,20 +31,7 @@ const navItems = [
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <script is:inline>
-      (function () {
-        try {
-          var saved = localStorage.getItem('rs-theme');
-          var theme =
-            saved === 'light' || saved === 'dark'
-              ? saved
-              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'dark'
-                : 'light';
-          document.documentElement.setAttribute('data-theme', theme);
-        } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'light');
-        }
-      })();
+      document.documentElement.setAttribute('data-theme', 'light');
     </script>
     <title>{title}</title>
     <link rel="icon" type="image/png" href="/images/rs-logo.png" />
@@ -199,11 +186,28 @@ const navItems = [
 <style>
   .admin-body {
     margin: 0;
-    background-color: var(--surface-parchment);
-    background-image: var(--canvas-bg);
-    background-size: 640px auto;
-    color: var(--ink-primary);
+    --surface-parchment: #f3efea;
+    --surface-plaster: #ffffff;
+    --surface-elevated: #ffffff;
+    --surface-card: #ffffff;
+    --ink-primary: #141312;
+    --ink-secondary: #3a3632;
+    --ink-muted: #5a544e;
+    --rule-hairline: rgba(20, 19, 18, 0.14);
+    --rule-hairline-strong: rgba(20, 19, 18, 0.24);
+    background-color: #f3efea;
+    background-image: none;
+    color: #141312;
     min-height: 100vh;
+  }
+
+  .admin-body::before,
+  .admin-body::after,
+  .admin-main::before,
+  .admin-main::after {
+    content: none;
+    display: none;
+    background-image: none;
   }
 
   .admin-mobile-bar {
@@ -447,6 +451,8 @@ const navItems = [
   .admin-main {
     flex: 1;
     min-width: 0;
+    background-color: #f3efea;
+    background-image: none;
     padding: clamp(1.5rem, 3vw, 2.75rem);
   }
 
