@@ -209,12 +209,31 @@ const formatDate = (iso: string) =>
                 data-detail-reply
                 data-reply-valid={firstReply?.valid ? 'true' : 'false'}
                 data-reply-recipient={firstReply?.recipient || ''}
+                data-reply-gmail={firstReply?.gmailHref || '#invalid-email'}
               >
                 <span>Reply via Email</span>
               </a>
               <button type="button" class="btn-delete" data-detail-delete data-current-id={enquiries[0].id}>
                 Delete Enquiry
               </button>
+            </div>
+
+            <div class="enq-reply-helper" hidden role="status" aria-live="polite" data-reply-helper>
+              <p class="enq-reply-helper__text" data-reply-helper-text></p>
+              <div class="enq-reply-helper__links" data-reply-helper-links>
+                <a
+                  href={firstReply?.gmailHref || '#invalid-email'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="enq-reply-helper__action"
+                  data-reply-gmail-link
+                >
+                  Open in Gmail &nearr;
+                </a>
+                <button type="button" class="enq-reply-helper__action" data-reply-copy-email>
+                  Copy Email Address
+                </button>
+              </div>
             </div>
           </aside>
         </div>
@@ -246,6 +265,11 @@ const formatDate = (iso: string) =>
   const detailStatus = document.querySelector('[data-detail-status]') as HTMLSelectElement | null;
   const detailReply = document.querySelector('[data-detail-reply]') as HTMLAnchorElement | null;
   const detailDelete = document.querySelector('[data-detail-delete]') as HTMLButtonElement | null;
+  const replyHelper = document.querySelector('[data-reply-helper]') as HTMLElement | null;
+  const replyHelperText = document.querySelector('[data-reply-helper-text]') as HTMLElement | null;
+  const replyHelperLinks = document.querySelector('[data-reply-helper-links]') as HTMLElement | null;
+  const replyGmailLink = document.querySelector('[data-reply-gmail-link]') as HTMLAnchorElement | null;
+  const replyCopyBtn = document.querySelector('[data-reply-copy-email]') as HTMLButtonElement | null;
 
   let activeFilter = 'all';
   let activeQuery = '';
@@ -288,9 +312,20 @@ const formatDate = (iso: string) =>
       detailReply.href = reply.href;
       detailReply.dataset.replyValid = reply.valid ? 'true' : 'false';
       detailReply.dataset.replyRecipient = reply.recipient;
+      detailReply.dataset.replyGmail = reply.gmailHref;
       detailReply.classList.toggle('is-disabled', !reply.valid);
       if (reply.valid) detailReply.removeAttribute('aria-disabled');
       else detailReply.setAttribute('aria-disabled', 'true');
+    }
+    if (replyGmailLink) {
+      replyGmailLink.href = reply.gmailHref;
+    }
+    if (replyHelper) {
+      replyHelper.setAttribute('hidden', '');
+      replyHelper.classList.remove('is-error');
+    }
+    if (replyCopyBtn) {
+      replyCopyBtn.textContent = 'Copy Email Address';
     }
     if (detailPhone) detailPhone.textContent = payload.phone || 'Not provided';
     if (detailType) detailType.textContent = payload.project_type || 'Not specified';
@@ -306,15 +341,60 @@ const formatDate = (iso: string) =>
     }
   };
 
+  const showReplyHelper = (msg: string, isError = false, showActions = true) => {
+    if (!replyHelper || !replyHelperText) return;
+    replyHelperText.textContent = msg;
+    replyHelper.classList.toggle('is-error', isError);
+    if (replyHelperLinks) {
+      if (showActions) replyHelperLinks.removeAttribute('hidden');
+      else replyHelperLinks.setAttribute('hidden', '');
+    }
+    replyHelper.removeAttribute('hidden');
+  };
+
   detailReply?.addEventListener('click', (event) => {
+    const selectedCard = document.querySelector('[data-enq-item].is-selected') as HTMLElement | null;
+    if (selectedCard?.dataset.payload) {
+      try {
+        const freshPayload = JSON.parse(selectedCard.dataset.payload);
+        const freshReply = buildEnquiryReplyMailto(freshPayload);
+        detailReply.href = freshReply.href;
+        detailReply.dataset.replyValid = freshReply.valid ? 'true' : 'false';
+        detailReply.dataset.replyRecipient = freshReply.recipient;
+        detailReply.dataset.replyGmail = freshReply.gmailHref;
+        if (replyGmailLink) replyGmailLink.href = freshReply.gmailHref;
+      } catch {
+        // Keep existing attributes if dataset payload cannot be parsed
+      }
+    }
+
     const isValid = detailReply.dataset.replyValid === 'true';
     const recipient = detailReply.dataset.replyRecipient || '';
     if (!isValid || !recipient) {
       event.preventDefault();
-      showFeedback('Cannot open email client: this enquiry does not have a valid visitor email address.', true);
+      const errMsg = 'Cannot open email client: this enquiry does not have a valid visitor email address.';
+      showFeedback(errMsg, true);
+      showReplyHelper(errMsg, true, false);
       return;
     }
+
     showFeedback(`Opening your default email application to draft a reply to ${recipient}.`);
+    showReplyHelper(
+      `Opening default mail app for ${recipient}. If your device has no mail client configured:`,
+      false,
+      true
+    );
+  });
+
+  replyCopyBtn?.addEventListener('click', async () => {
+    const recipient = detailReply?.dataset.replyRecipient || '';
+    if (!recipient) return;
+    try {
+      await navigator.clipboard.writeText(recipient);
+      replyCopyBtn.textContent = `Copied ${recipient}`;
+    } catch {
+      replyCopyBtn.textContent = recipient;
+    }
   });
 
   detailEmail?.addEventListener('click', (event) => {
@@ -726,6 +806,56 @@ const formatDate = (iso: string) =>
   .enq-detail__actions .btn-editorial.is-disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+
+  .enq-reply-helper {
+    background-color: #f9f7f4;
+    border-left: 3px solid var(--accent-rust);
+    padding: 0.75rem 1rem;
+    display: grid;
+    gap: 0.5rem;
+    font-size: var(--text-small);
+    color: var(--ink-secondary);
+  }
+
+  .enq-reply-helper[hidden],
+  .enq-reply-helper__links[hidden] {
+    display: none;
+  }
+
+  .enq-reply-helper.is-error {
+    background-color: #f9eae8;
+    border-left-color: #9e2a2b;
+    color: #5b1415;
+  }
+
+  .enq-reply-helper__text {
+    margin: 0;
+  }
+
+  .enq-reply-helper__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    align-items: center;
+  }
+
+  .enq-reply-helper__action {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-rust);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .enq-reply-helper__action:hover {
+    color: var(--ink-primary);
   }
 
   .btn-delete {

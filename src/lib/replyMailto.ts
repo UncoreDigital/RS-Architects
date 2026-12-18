@@ -6,9 +6,12 @@ export interface ReplyEnquiryData {
 }
 
 export function cleanMailtoRecipient(raw: string | null | undefined): string {
-  return String(raw ?? '')
-    .replace(/[\r\n\u0000-\u001F\u007F\s]/g, '')
+  const normalized = String(raw ?? '')
+    .replace(/[\r\n\u0000-\u001F\u007F]/g, ' ')
     .trim();
+  const bracketMatch = normalized.match(/<([^<>\s]+@[^<>\s]+)>/);
+  const candidate = bracketMatch ? bracketMatch[1] : normalized;
+  return candidate.replace(/\s+/g, '').trim();
 }
 
 export function isValidMailtoEmail(email: string): boolean {
@@ -17,25 +20,35 @@ export function isValidMailtoEmail(email: string): boolean {
 
 export interface ReplyMailtoResult {
   href: string;
+  gmailHref: string;
   recipient: string;
+  subject: string;
+  body: string;
   valid: boolean;
 }
 
 /**
- * Builds a properly URL-encoded mailto: link for replying to an enquiry.
+ * Builds a properly URL-encoded mailto: link (plus webmail fallback fields) for replying to an enquiry.
  * Uses CRLF (%0D%0A) line breaks for cross-client compatibility across desktop & mobile mail apps.
  */
 export function buildEnquiryReplyMailto(item: ReplyEnquiryData): ReplyMailtoResult {
   const recipient = cleanMailtoRecipient(item.email);
   if (!recipient || !isValidMailtoEmail(recipient)) {
-    return { href: '#invalid-email', recipient: '', valid: false };
+    return {
+      href: '#invalid-email',
+      gmailHref: '#invalid-email',
+      recipient: '',
+      subject: '',
+      body: '',
+      valid: false,
+    };
   }
 
   const rawName = String(item.name ?? '').replace(/[\r\n\u0000-\u001F\u007F]+/g, ' ').trim();
-  const visitorName = rawName || 'Client';
+  const visitorName = (rawName || 'Client').slice(0, 120);
 
-  const rawType = String(item.project_type ?? '').replace(/[\r\n\u0000-\u001F\u007F]+/g, ' ').trim();
-  const rawLocation = String(item.location ?? '').replace(/[\r\n\u0000-\u001F\u007F]+/g, ' ').trim();
+  const rawType = String(item.project_type ?? '').replace(/[\r\n\u0000-\u001F\u007F]+/g, ' ').trim().slice(0, 80);
+  const rawLocation = String(item.location ?? '').replace(/[\r\n\u0000-\u001F\u007F]+/g, ' ').trim().slice(0, 120);
 
   const projectRef = rawType
     ? rawLocation
@@ -46,7 +59,7 @@ export function buildEnquiryReplyMailto(item: ReplyEnquiryData): ReplyMailtoResu
       : 'your architectural project';
 
   const subject = rawType
-    ? `Re: Your enquiry to RS Architects — ${rawType}`
+    ? `Re: Your enquiry to RS Architects - ${rawType}`
     : 'Re: Your enquiry to RS Architects';
 
   const body = [
@@ -62,6 +75,10 @@ export function buildEnquiryReplyMailto(item: ReplyEnquiryData): ReplyMailtoResu
     'RS Architects',
   ].join('\r\n');
 
-  const href = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  return { href, recipient, valid: true };
+  const encodedSubject = encodeURIComponent(subject);
+  const encodedBody = encodeURIComponent(body);
+  const href = `mailto:${recipient}?subject=${encodedSubject}&body=${encodedBody}`;
+  const gmailHref = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipient)}&su=${encodedSubject}&body=${encodedBody}`;
+
+  return { href, gmailHref, recipient, subject, body, valid: true };
 }
