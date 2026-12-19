@@ -1,7 +1,8 @@
 import type { APIRoute } from 'astro';
 import { requireAdminApi } from '../../../../lib/auth';
 import { slugifyTitle } from '../../../../lib/projects';
-import { STORAGE_BUCKET } from '../../../../lib/supabase';
+import { isValidUuid } from '../../../../lib/request';
+import { cleanupUnusedStorageObject, STORAGE_BUCKET } from '../../../../lib/supabase';
 import type { JournalStatus } from '../../../../types/database';
 
 const VALID_STATUSES: JournalStatus[] = ['draft', 'published'];
@@ -11,9 +12,9 @@ export const PATCH: APIRoute = async ({ params, request, cookies }) => {
   const auth = await requireAdminApi(request, cookies);
   if (!auth.ok) return auth.response;
 
-  const id = params.id;
-  if (!id) {
-    return new Response(JSON.stringify({ error: 'Article ID is required.' }), {
+  const id = params.id?.trim();
+  if (!isValidUuid(id)) {
+    return new Response(JSON.stringify({ error: 'Invalid article ID.' }), {
       status: 400,
       headers: JSON_HEADERS,
     });
@@ -89,20 +90,60 @@ export const PATCH: APIRoute = async ({ params, request, cookies }) => {
     updates.status = body.status;
   }
 
+  let previousCoverPath: string | null = null;
+  if (updates.cover_image_path !== undefined) {
+    const { data: existingArticle, error: lookupErr } = await auth.supabase
+      .from('journal_articles')
+      .select('id, cover_image_path')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (lookupErr) {
+      return new Response(JSON.stringify({ error: 'Unable to load existing article.' }), {
+        status: 500,
+        headers: JSON_HEADERS,
+      });
+    }
+
+    if (!existingArticle) {
+      return new Response(JSON.stringify({ error: 'Article not found.' }), {
+        status: 404,
+        headers: JSON_HEADERS,
+      });
+    }
+
+    previousCoverPath = existingArticle.cover_image_path ?? null;
+  }
+
   const { data, error } = await auth.supabase
     .from('journal_articles')
     .update(updates)
     .eq('id', id)
     .select('*')
-    .single();
+    .maybeSingle();
 
   if (error) {
     const statusCode = error.code === '23505' ? 409 : 400;
     return new Response(
       JSON.stringify({
-        error: error.code === '23505' ? 'Another article already uses this slug.' : error.message,
+        error: error.code === '23505' ? 'Another article already uses this slug.' : 'Unable to update article.',
       }),
       { status: statusCode, headers: JSON_HEADERS }
+    );
+  }
+
+  if (!data) {
+    return new Response(JSON.stringify({ error: 'Article not found.' }), {
+      status: 404,
+      headers: JSON_HEADERS,
+    });
+  }
+
+  if (updates.cover_image_path !== undefined) {
+    await cleanupUnusedStorageObject(
+      auth.supabase,
+      previousCoverPath,
+      data.cover_image_path ?? null,
     );
   }
 
@@ -113,21 +154,35 @@ export const DELETE: APIRoute = async ({ params, request, cookies }) => {
   const auth = await requireAdminApi(request, cookies);
   if (!auth.ok) return auth.response;
 
-  const id = params.id;
-  if (!id) {
-    return new Response(JSON.stringify({ error: 'Article ID is required.' }), {
+  const id = params.id?.trim();
+  if (!isValidUuid(id)) {
+    return new Response(JSON.stringify({ error: 'Invalid article ID.' }), {
       status: 400,
       headers: JSON_HEADERS,
     });
   }
 
-  const { data: existing } = await auth.supabase
+  const { data: existing, error: fetchErr } = await auth.supabase
     .from('journal_articles')
     .select('id, cover_image_path')
     .eq('id', id)
     .maybeSingle();
 
-  const coverPath = existing?.cover_image_path;
+  if (fetchErr) {
+    return new Response(JSON.stringify({ error: 'Unable to look up article.' }), {
+      status: 500,
+      headers: JSON_HEADERS,
+    });
+  }
+
+  if (!existing) {
+    return new Response(JSON.stringify({ error: 'Article not found.' }), {
+      status: 404,
+      headers: JSON_HEADERS,
+    });
+  }
+
+  const coverPath = existing.cover_image_path;
   if (
     coverPath &&
     !coverPath.startsWith('/') &&
@@ -139,7 +194,7 @@ export const DELETE: APIRoute = async ({ params, request, cookies }) => {
 
   const { error } = await auth.supabase.from('journal_articles').delete().eq('id', id);
   if (error) {
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: 'Unable to delete article.' }), {
       status: 500,
       headers: JSON_HEADERS,
     });

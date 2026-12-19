@@ -1,20 +1,22 @@
 import type { APIRoute } from 'astro';
 import { requireAdminApi } from '../../../../lib/auth';
 import { slugifyTitle } from '../../../../lib/projects';
-import { STORAGE_BUCKET } from '../../../../lib/supabase';
+import { isValidUuid } from '../../../../lib/request';
+import { cleanupUnusedStorageObject, STORAGE_BUCKET } from '../../../../lib/supabase';
 import type { ProjectStatus } from '../../../../types/database';
 
 const VALID_STATUSES: ProjectStatus[] = ['draft', 'published', 'archived'];
+const JSON_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' };
 
 export const PATCH: APIRoute = async ({ params, request, cookies }) => {
   const auth = await requireAdminApi(request, cookies);
   if (!auth.ok) return auth.response;
 
-  const id = params.id;
-  if (!id) {
-    return new Response(JSON.stringify({ error: 'Project ID is required.' }), {
+  const id = params.id?.trim();
+  if (!isValidUuid(id)) {
+    return new Response(JSON.stringify({ error: 'Invalid project ID.' }), {
       status: 400,
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS,
     });
   }
 
@@ -92,12 +94,37 @@ export const PATCH: APIRoute = async ({ params, request, cookies }) => {
     }
   }
 
+  let previousCoverPath: string | null = null;
+  if (updates.cover_image_path !== undefined) {
+    const { data: existingProject, error: lookupErr } = await auth.supabase
+      .from('projects')
+      .select('id, cover_image_path')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (lookupErr) {
+      return new Response(JSON.stringify({ error: 'Unable to load existing project.' }), {
+        status: 500,
+        headers: JSON_HEADERS,
+      });
+    }
+
+    if (!existingProject) {
+      return new Response(JSON.stringify({ error: 'Project not found.' }), {
+        status: 404,
+        headers: JSON_HEADERS,
+      });
+    }
+
+    previousCoverPath = existingProject.cover_image_path ?? null;
+  }
+
   const { data, error } = await auth.supabase
     .from('projects')
     .update(updates)
     .eq('id', id)
     .select('*')
-    .single();
+    .maybeSingle();
 
   if (error) {
     const statusCode = error.code === '23505' ? 409 : 400;
@@ -106,15 +133,30 @@ export const PATCH: APIRoute = async ({ params, request, cookies }) => {
         error:
           error.code === '23505'
             ? 'Another project already uses this slug.'
-            : error.message,
+            : 'Unable to update project.',
       }),
-      { status: statusCode, headers: { 'Content-Type': 'application/json' } }
+      { status: statusCode, headers: JSON_HEADERS }
+    );
+  }
+
+  if (!data) {
+    return new Response(JSON.stringify({ error: 'Project not found.' }), {
+      status: 404,
+      headers: JSON_HEADERS,
+    });
+  }
+
+  if (updates.cover_image_path !== undefined) {
+    await cleanupUnusedStorageObject(
+      auth.supabase,
+      previousCoverPath,
+      data.cover_image_path ?? null,
     );
   }
 
   return new Response(JSON.stringify({ project: data }), {
     status: 200,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
+    headers: JSON_HEADERS,
   });
 };
 
@@ -122,19 +164,33 @@ export const DELETE: APIRoute = async ({ params, request, cookies }) => {
   const auth = await requireAdminApi(request, cookies);
   if (!auth.ok) return auth.response;
 
-  const id = params.id;
-  if (!id) {
-    return new Response(JSON.stringify({ error: 'Project ID is required.' }), {
+  const id = params.id?.trim();
+  if (!isValidUuid(id)) {
+    return new Response(JSON.stringify({ error: 'Invalid project ID.' }), {
       status: 400,
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS,
     });
   }
 
-  const { data: projectRow } = await auth.supabase
+  const { data: projectRow, error: projectErr } = await auth.supabase
     .from('projects')
     .select('id, cover_image_path')
     .eq('id', id)
     .maybeSingle();
+
+  if (projectErr) {
+    return new Response(JSON.stringify({ error: 'Unable to look up project.' }), {
+      status: 500,
+      headers: JSON_HEADERS,
+    });
+  }
+
+  if (!projectRow) {
+    return new Response(JSON.stringify({ error: 'Project not found.' }), {
+      status: 404,
+      headers: JSON_HEADERS,
+    });
+  }
 
   const { data: mediaRows } = await auth.supabase
     .from('project_media')
@@ -157,14 +213,14 @@ export const DELETE: APIRoute = async ({ params, request, cookies }) => {
 
   const { error } = await auth.supabase.from('projects').delete().eq('id', id);
   if (error) {
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: 'Unable to delete project.' }), {
       status: 400,
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS,
     });
   }
 
   return new Response(JSON.stringify({ ok: true }), {
     status: 200,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
+    headers: JSON_HEADERS,
   });
 };

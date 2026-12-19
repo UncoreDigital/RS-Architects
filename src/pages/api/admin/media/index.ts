@@ -1,24 +1,12 @@
 import type { APIRoute } from 'astro';
 import { requireAdminApi } from '../../../../lib/auth';
-import { resolveMediaUrl, STORAGE_BUCKET } from '../../../../lib/supabase';
+import { isValidUuid, validateImageUpload } from '../../../../lib/request';
+import { cleanupUnusedStorageObject, resolveMediaUrl, STORAGE_BUCKET } from '../../../../lib/supabase';
 import type { MediaType } from '../../../../types/database';
 
-const ALLOWED_MIME_TYPES = new Set([
-  'image/jpeg',
-  'image/jpg',
-  'image/png',
-  'image/webp',
-  'image/avif',
-]);
-const MAX_FILE_BYTES = 4 * 1024 * 1024; // 4 MB limit for Vercel Serverless & web performance
 const VALID_MEDIA_TYPES: MediaType[] = ['photo', 'render', 'drawing', 'other'];
-
-function sanitizeFileName(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]/g, '-')
-    .replace(/-+/g, '-');
-}
+const VALID_ROLES = new Set(['cover', 'gallery']);
+const JSON_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' };
 
 export const POST: APIRoute = async ({ request, cookies }) => {
   const auth = await requireAdminApi(request, cookies);
@@ -30,57 +18,70 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   } catch {
     return new Response(JSON.stringify({ error: 'Expected multipart/form-data payload.' }), {
       status: 400,
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS,
     });
   }
 
-  const projectId = String(formData.get('projectId') ?? '').trim();
-  const role = String(formData.get('role') ?? 'gallery');
+  const rawProjectId = String(formData.get('projectId') ?? '').trim();
+  const role = String(formData.get('role') ?? 'gallery').trim();
   const file = formData.get('file');
 
-  if (!projectId) {
-    return new Response(JSON.stringify({ error: 'projectId is required.' }), {
+  if (!isValidUuid(rawProjectId)) {
+    return new Response(JSON.stringify({ error: 'A valid projectId UUID is required.' }), {
       status: 400,
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS,
+    });
+  }
+  const projectId = rawProjectId;
+
+  if (!VALID_ROLES.has(role)) {
+    return new Response(JSON.stringify({ error: 'Invalid upload role. Allowed roles: cover, gallery.' }), {
+      status: 400,
+      headers: JSON_HEADERS,
     });
   }
 
-  if (!(file instanceof File) || file.size === 0) {
-    return new Response(JSON.stringify({ error: 'Please choose a valid image file.' }), {
+  const validatedFile = await validateImageUpload(file);
+  if (!validatedFile.ok) {
+    return new Response(JSON.stringify({ error: validatedFile.error }), {
       status: 400,
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS,
     });
   }
 
-  if (!ALLOWED_MIME_TYPES.has(file.type)) {
-    return new Response(
-      JSON.stringify({ error: 'Unsupported file type. Upload JPG, PNG, WebP, or AVIF images.' }),
-      { status: 400, headers: { 'Content-Type': 'application/json' } }
-    );
+  const { data: projectRow, error: projectErr } = await auth.supabase
+    .from('projects')
+    .select('id, cover_image_path')
+    .eq('id', projectId)
+    .maybeSingle();
+
+  if (projectErr) {
+    return new Response(JSON.stringify({ error: 'Unable to verify target project.' }), {
+      status: 500,
+      headers: JSON_HEADERS,
+    });
   }
 
-  if (file.size > MAX_FILE_BYTES) {
-    return new Response(
-      JSON.stringify({ error: 'File exceeds the 4 MB upload limit. Please compress and retry.' }),
-      { status: 400, headers: { 'Content-Type': 'application/json' } }
-    );
+  if (!projectRow) {
+    return new Response(JSON.stringify({ error: 'Target project not found.' }), {
+      status: 404,
+      headers: JSON_HEADERS,
+    });
   }
 
-  const safeName = sanitizeFileName(file.name || 'image.jpg');
-  const storagePath = `projects/${projectId}/${Date.now()}-${safeName}`;
-  const buffer = new Uint8Array(await file.arrayBuffer());
+  const storagePath = `projects/${projectId}/${Date.now()}-${validatedFile.safeName}`;
 
   const { error: uploadError } = await auth.supabase.storage
     .from(STORAGE_BUCKET)
-    .upload(storagePath, buffer, {
-      contentType: file.type,
+    .upload(storagePath, validatedFile.buffer, {
+      contentType: validatedFile.contentType,
       upsert: false,
     });
 
   if (uploadError) {
-    return new Response(JSON.stringify({ error: `Storage upload failed: ${uploadError.message}` }), {
+    return new Response(JSON.stringify({ error: 'Storage upload failed.' }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS,
     });
   }
 
@@ -93,15 +94,18 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       .eq('id', projectId);
 
     if (updateErr) {
-      return new Response(JSON.stringify({ error: updateErr.message }), {
+      await auth.supabase.storage.from(STORAGE_BUCKET).remove([storagePath]);
+      return new Response(JSON.stringify({ error: 'Unable to update project cover image.' }), {
         status: 500,
-        headers: { 'Content-Type': 'application/json' },
+        headers: JSON_HEADERS,
       });
     }
 
+    await cleanupUnusedStorageObject(auth.supabase, projectRow.cover_image_path, storagePath);
+
     return new Response(JSON.stringify({ storagePath, publicUrl }), {
       status: 201,
-      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
+      headers: JSON_HEADERS,
     });
   }
 
@@ -128,15 +132,15 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
   if (insertErr) {
     await auth.supabase.storage.from(STORAGE_BUCKET).remove([storagePath]);
-    return new Response(JSON.stringify({ error: insertErr.message }), {
+    return new Response(JSON.stringify({ error: 'Unable to save gallery media record.' }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS,
     });
   }
 
   return new Response(JSON.stringify({ media: insertedMedia, publicUrl }), {
     status: 201,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
+    headers: JSON_HEADERS,
   });
 };
 
@@ -159,13 +163,22 @@ export const PATCH: APIRoute = async ({ request, cookies }) => {
   } catch {
     return new Response(JSON.stringify({ error: 'Invalid JSON payload.' }), {
       status: 400,
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS,
     });
   }
 
-  const items = body.items ?? [];
+  const items = Array.isArray(body.items) ? body.items : [];
   for (const item of items) {
-    if (!item.id) continue;
+    if (!item || !isValidUuid(item.id)) {
+      return new Response(JSON.stringify({ error: 'Each media item requires a valid UUID id.' }), {
+        status: 400,
+        headers: JSON_HEADERS,
+      });
+    }
+  }
+
+  for (const item of items) {
+    const itemId = item.id.trim();
     const updates: Record<string, unknown> = {};
     if (item.media_type && VALID_MEDIA_TYPES.includes(item.media_type)) {
       updates.media_type = item.media_type;
@@ -181,11 +194,11 @@ export const PATCH: APIRoute = async ({ request, cookies }) => {
     }
 
     if (Object.keys(updates).length > 0) {
-      const { error } = await auth.supabase.from('project_media').update(updates).eq('id', item.id);
+      const { error } = await auth.supabase.from('project_media').update(updates).eq('id', itemId);
       if (error) {
-        return new Response(JSON.stringify({ error: error.message }), {
+        return new Response(JSON.stringify({ error: 'Unable to update media metadata.' }), {
           status: 400,
-          headers: { 'Content-Type': 'application/json' },
+          headers: JSON_HEADERS,
         });
       }
     }
@@ -193,6 +206,6 @@ export const PATCH: APIRoute = async ({ request, cookies }) => {
 
   return new Response(JSON.stringify({ ok: true }), {
     status: 200,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
+    headers: JSON_HEADERS,
   });
 };

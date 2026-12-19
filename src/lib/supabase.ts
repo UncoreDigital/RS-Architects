@@ -90,3 +90,48 @@ export function resolveMediaUrl(storagePath: string | null | undefined): string 
   const { data } = client.storage.from(STORAGE_BUCKET).getPublicUrl(storagePath);
   return data.publicUrl;
 }
+
+export function isManagedStoragePath(storagePath: string | null | undefined): storagePath is string {
+  if (!storagePath) return false;
+  const trimmed = storagePath.trim();
+  if (!trimmed) return false;
+  return !trimmed.startsWith('/') && !trimmed.startsWith('http://') && !trimmed.startsWith('https://');
+}
+
+/**
+ * Safely deletes a previously replaced/cleared Storage object only if it is managed in
+ * `project-media`, differs from the new path, and is no longer referenced in Postgres.
+ * Failures are treated as non-fatal so successful DB updates are never rolled back.
+ */
+export async function cleanupUnusedStorageObject(
+  supabase: SupabaseClient,
+  previousPath: string | null | undefined,
+  nextPath: string | null | undefined
+): Promise<void> {
+  if (!isManagedStoragePath(previousPath)) return;
+  const oldPath = previousPath.trim();
+  if (nextPath && oldPath === nextPath.trim()) return;
+
+  try {
+    const [projRef, mediaRef, journalRef] = await Promise.all([
+      supabase.from('projects').select('id').eq('cover_image_path', oldPath).limit(1),
+      supabase.from('project_media').select('id').eq('storage_path', oldPath).limit(1),
+      supabase.from('journal_articles').select('id').eq('cover_image_path', oldPath).limit(1),
+    ]);
+
+    if (projRef.error || mediaRef.error || journalRef.error) {
+      return;
+    }
+
+    const stillReferenced =
+      (projRef.data?.length ?? 0) > 0 ||
+      (mediaRef.data?.length ?? 0) > 0 ||
+      (journalRef.data?.length ?? 0) > 0;
+
+    if (stillReferenced) return;
+
+    await supabase.storage.from(STORAGE_BUCKET).remove([oldPath]);
+  } catch {
+    // Non-fatal cleanup failure
+  }
+}

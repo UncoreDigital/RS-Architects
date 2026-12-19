@@ -1,16 +1,19 @@
 import type { APIRoute } from 'astro';
 import { requireAdminApi } from '../../../../lib/auth';
+import { isValidUuid } from '../../../../lib/request';
 import { STORAGE_BUCKET } from '../../../../lib/supabase';
+
+const JSON_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' };
 
 export const DELETE: APIRoute = async ({ params, request, cookies }) => {
   const auth = await requireAdminApi(request, cookies);
   if (!auth.ok) return auth.response;
 
-  const id = params.id;
-  if (!id) {
-    return new Response(JSON.stringify({ error: 'Media ID is required.' }), {
+  const id = params.id?.trim();
+  if (!isValidUuid(id)) {
+    return new Response(JSON.stringify({ error: 'Invalid media ID.' }), {
       status: 400,
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS,
     });
   }
 
@@ -21,9 +24,9 @@ export const DELETE: APIRoute = async ({ params, request, cookies }) => {
     .maybeSingle();
 
   if (fetchErr) {
-    return new Response(JSON.stringify({ error: fetchErr.message }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' },
+    return new Response(JSON.stringify({ error: 'Unable to look up media item.' }), {
+      status: 500,
+      headers: JSON_HEADERS,
     });
   }
 
@@ -33,14 +36,14 @@ export const DELETE: APIRoute = async ({ params, request, cookies }) => {
 
   const { error: deleteErr } = await auth.supabase.from('project_media').delete().eq('id', id);
   if (deleteErr) {
-    return new Response(JSON.stringify({ error: deleteErr.message }), {
+    return new Response(JSON.stringify({ error: 'Unable to delete media item.' }), {
       status: 400,
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS,
     });
   }
 
   return new Response(JSON.stringify({ ok: true }), {
     status: 200,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
+    headers: JSON_HEADERS,
   });
 };

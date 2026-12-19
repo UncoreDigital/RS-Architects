@@ -18,11 +18,14 @@ export const GET: APIRoute = async ({ request, cookies }) => {
 
   if (error) {
     const isMissing = error.code === 'PGRST205' || error.code === '42P01';
+    if (!isMissing) {
+      console.error('[RS Architects /api/admin/journal GET] Database error:', error.code || 'UNKNOWN');
+    }
     return new Response(
       JSON.stringify({
         error: isMissing
           ? 'The journal_articles table is not initialized yet. Run supabase/migrations/003_journal_articles.sql in Supabase.'
-          : error.message,
+          : 'Unable to load journal articles.',
       }),
       { status: isMissing ? 503 : 500, headers: JSON_HEADERS }
     );
@@ -83,14 +86,18 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
   if (error) {
     const isMissing = error.code === 'PGRST205' || error.code === '42P01';
-    const statusCode = isMissing ? 503 : error.code === '23505' ? 409 : 400;
+    const isDuplicate = error.code === '23505';
+    const statusCode = isMissing ? 503 : isDuplicate ? 409 : 400;
+    if (!isMissing && !isDuplicate) {
+      console.error('[RS Architects /api/admin/journal POST] Database error:', error.code || 'UNKNOWN');
+    }
     return new Response(
       JSON.stringify({
         error: isMissing
           ? 'The journal_articles table is not initialized yet. Run supabase/migrations/003_journal_articles.sql in Supabase.'
-          : error.code === '23505'
+          : isDuplicate
             ? 'An article with this URL slug already exists. Please choose a unique slug.'
-            : error.message,
+            : 'Unable to create journal article.',
       }),
       { status: statusCode, headers: JSON_HEADERS }
     );

@@ -1,6 +1,7 @@
 ---
 import AdminLayout from '../../../../layouts/AdminLayout.astro';
 import ProjectEditorForm from '../../../../components/admin/ProjectEditorForm.astro';
+import { isValidUuid } from '../../../../lib/request';
 import type { ProjectMediaRow, ProjectRow } from '../../../../types/database';
 
 const adminUser = Astro.locals.adminUser;
@@ -10,8 +11,9 @@ if (!adminUser || !supabase) {
   return Astro.redirect('/admin/login');
 }
 
-const { id } = Astro.params;
-const { data: project, error } = id
+const id = Astro.params.id?.trim();
+const hasValidId = isValidUuid(id);
+const { data: project, error } = hasValidId
   ? await supabase.from('projects').select('*').eq('id', id).maybeSingle()
   : { data: null, error: null };
 

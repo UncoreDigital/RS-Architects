@@ -16,9 +16,10 @@ export const GET: APIRoute = async ({ request, cookies }) => {
     .order('created_at', { ascending: false });
 
   if (error) {
-    return new Response(JSON.stringify({ error: error.message }), {
+    console.error('[RS Architects /api/admin/projects GET] Database error:', error.code || 'UNKNOWN');
+    return new Response(JSON.stringify({ error: 'Unable to load projects.' }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
     });
   }
 
@@ -81,15 +82,18 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   const { data, error } = await auth.supabase.from('projects').insert(payload).select('*').single();
 
   if (error) {
-    const statusCode = error.code === '23505' ? 409 : 400;
+    const isDuplicate = error.code === '23505';
+    const statusCode = isDuplicate ? 409 : 400;
+    if (!isDuplicate) {
+      console.error('[RS Architects /api/admin/projects POST] Database error:', error.code || 'UNKNOWN');
+    }
     return new Response(
       JSON.stringify({
-        error:
-          error.code === '23505'
-            ? 'A project with this slug already exists. Please use a unique slug.'
-            : error.message,
+        error: isDuplicate
+          ? 'A project with this slug already exists. Please use a unique slug.'
+          : 'Unable to create project.',
       }),
-      { status: statusCode, headers: { 'Content-Type': 'application/json' } }
+      { status: statusCode, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' } }
     );
   }
 

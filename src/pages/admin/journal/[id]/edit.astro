@@ -1,6 +1,7 @@
 ---
 import AdminLayout from '../../../../layouts/AdminLayout.astro';
 import JournalEditorForm from '../../../../components/admin/JournalEditorForm.astro';
+import { isValidUuid } from '../../../../lib/request';
 import type { JournalArticleRow } from '../../../../types/database';
 
 const adminUser = Astro.locals.adminUser;
@@ -10,8 +11,9 @@ if (!adminUser || !supabase) {
   return Astro.redirect('/admin/login');
 }
 
-const { id } = Astro.params;
-const { data: article, error } = id
+const id = Astro.params.id?.trim();
+const hasValidId = isValidUuid(id);
+const { data: article, error } = hasValidId
   ? await supabase.from('journal_articles').select('*').eq('id', id).maybeSingle()
   : { data: null, error: null };
 

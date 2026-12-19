@@ -1,3 +1,4 @@
+import { getSecret } from 'astro:env/server';
 import nodemailer from 'nodemailer';
 
 export interface EnquiryEmailPayload {
@@ -34,11 +35,10 @@ export interface SmtpConfig {
 }
 
 function getEnv(name: string): string {
-  const procVal = process.env[name];
+  const procVal = typeof process !== 'undefined' ? process.env[name] : undefined;
   if (typeof procVal === 'string' && procVal.trim()) return procVal.trim();
-  const metaEnv = import.meta.env as Record<string, unknown> | undefined;
-  const metaVal = metaEnv?.[name];
-  return typeof metaVal === 'string' ? metaVal.trim() : '';
+  const secretVal = getSecret(name);
+  return typeof secretVal === 'string' ? secretVal.trim() : '';
 }
 
 function stripHeaderCrlf(value: string): string {
@@ -60,8 +60,8 @@ function formatSubmissionDate(iso: string): string {
   return `${date.toLocaleString('en-US', {
     dateStyle: 'medium',
     timeStyle: 'short',
-    timeZone: 'UTC',
-  })} UTC`;
+    timeZone: 'Asia/Kolkata',
+  })} IST`;
 }
 
 export function getSmtpConfig(): SmtpConfig {
@@ -178,7 +178,7 @@ export async function sendEnquiryEmails(payload: EnquiryEmailPayload): Promise<E
       html: `
         <div style="font-family: Georgia, serif; color: #141312; max-width: 600px; padding: 24px; background: #F3EFEA; border: 1px solid #CFC5BC;">
           <p style="font-family: monospace; font-size: 11px; letter-spacing: 0.14em; color: #C85A17; margin: 0 0 8px;">RS ARCHITECTS // NEW ENQUIRY</p>
-          <h2 style="margin: 0 0 16px; font-weight: 400;">Commission Brief from ${safeName}</h2>
+          <h2 style="margin: 0 0 16px; font-weight: 400;">Enquiry from ${safeName}</h2>
           <table style="width: 100%; border-collapse: collapse; font-family: sans-serif; font-size: 14px; margin-bottom: 18px;">
             <tr><td style="padding: 6px 0; color: #5A544E; width: 130px;">Submission Date</td><td style="padding: 6px 0;">${safeSubmitted}</td></tr>
             <tr><td style="padding: 6px 0; color: #5A544E;">Name</td><td style="padding: 6px 0;">${safeName}</td></tr>

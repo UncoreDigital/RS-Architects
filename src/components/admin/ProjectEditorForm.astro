@@ -372,9 +372,37 @@ const serializedMedia = media.map((m) => ({
       });
     };
 
+    const toSafeImageUrl = (rawUrl: string): string => {
+      const trimmed = String(rawUrl ?? '').trim();
+      if (!trimmed) return '';
+      if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+        return trimmed;
+      }
+      try {
+        const parsed = new URL(trimmed);
+        if (
+          parsed.protocol === 'https:' ||
+          parsed.protocol === 'http:' ||
+          parsed.protocol === 'blob:'
+        ) {
+          return parsed.href;
+        }
+      } catch {
+        return '';
+      }
+      return '';
+    };
+
+    const mediaTypeOptions: Array<{ value: GalleryEntry['media_type']; label: string }> = [
+      { value: 'photo', label: 'Photo' },
+      { value: 'render', label: 'Render' },
+      { value: 'drawing', label: 'Drawing' },
+      { value: 'other', label: 'Other' },
+    ];
+
     const renderGallery = () => {
       if (!galleryList || !galleryEmpty) return;
-      galleryList.innerHTML = '';
+      galleryList.replaceChildren();
 
       if (galleryItems.length === 0) {
         galleryEmpty.removeAttribute('hidden');
@@ -385,34 +413,88 @@ const serializedMedia = media.map((m) => ({
       galleryItems.forEach((item, idx) => {
         const card = document.createElement('div');
         card.className = 'gallery-row';
-        card.innerHTML = `
-          <div class="gallery-row__thumb">
-            <img src="${item.url}" alt="" />
-            <span class="gallery-row__order">#${idx + 1}</span>
-          </div>
-          <div class="gallery-row__fields">
-            <div class="gallery-row__top">
-              <select class="gallery-select" aria-label="Media type">
-                <option value="photo" ${item.media_type === 'photo' ? 'selected' : ''}>Photo</option>
-                <option value="render" ${item.media_type === 'render' ? 'selected' : ''}>Render</option>
-                <option value="drawing" ${item.media_type === 'drawing' ? 'selected' : ''}>Drawing</option>
-                <option value="other" ${item.media_type === 'other' ? 'selected' : ''}>Other</option>
-              </select>
-              <span class="gallery-badge">${item.isPersisted ? 'Uploaded' : 'Pending Upload'}</span>
-              <div class="gallery-move-btns">
-                <button type="button" class="mini-btn" data-move-up ${idx === 0 ? 'disabled' : ''} title="Move up">&uarr;</button>
-                <button type="button" class="mini-btn" data-move-down ${idx === galleryItems.length - 1 ? 'disabled' : ''} title="Move down">&darr;</button>
-                <button type="button" class="mini-btn mini-btn--danger" data-remove-item>Remove</button>
-              </div>
-            </div>
-            <input type="text" class="gallery-input" placeholder="Alt text (accessibility description)" value="${item.alt_text.replace(/"/g, '&quot;')}" data-alt-input />
-            <input type="text" class="gallery-input" placeholder="Caption (optional)" value="${item.caption.replace(/"/g, '&quot;')}" data-caption-input />
-          </div>
-        `;
 
-        const typeSel = card.querySelector('.gallery-select') as HTMLSelectElement;
-        const altInput = card.querySelector('[data-alt-input]') as HTMLInputElement;
-        const capInput = card.querySelector('[data-caption-input]') as HTMLInputElement;
+        const thumb = document.createElement('div');
+        thumb.className = 'gallery-row__thumb';
+
+        const thumbImg = document.createElement('img');
+        const safeImgUrl = toSafeImageUrl(item.url);
+        if (safeImgUrl) {
+          thumbImg.src = safeImgUrl;
+        }
+        thumbImg.alt = '';
+
+        const orderBadge = document.createElement('span');
+        orderBadge.className = 'gallery-row__order';
+        orderBadge.textContent = `#${idx + 1}`;
+
+        thumb.append(thumbImg, orderBadge);
+
+        const fields = document.createElement('div');
+        fields.className = 'gallery-row__fields';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'gallery-row__top';
+
+        const typeSel = document.createElement('select');
+        typeSel.className = 'gallery-select';
+        typeSel.setAttribute('aria-label', 'Media type');
+        for (const optDef of mediaTypeOptions) {
+          const opt = document.createElement('option');
+          opt.value = optDef.value;
+          opt.textContent = optDef.label;
+          opt.selected = item.media_type === optDef.value;
+          typeSel.appendChild(opt);
+        }
+
+        const statusBadge = document.createElement('span');
+        statusBadge.className = 'gallery-badge';
+        statusBadge.textContent = item.isPersisted ? 'Uploaded' : 'Pending Upload';
+
+        const moveBtns = document.createElement('div');
+        moveBtns.className = 'gallery-move-btns';
+
+        const moveUpBtn = document.createElement('button');
+        moveUpBtn.type = 'button';
+        moveUpBtn.className = 'mini-btn';
+        moveUpBtn.setAttribute('data-move-up', '');
+        moveUpBtn.title = 'Move up';
+        moveUpBtn.textContent = '\u2191';
+        moveUpBtn.disabled = idx === 0;
+
+        const moveDownBtn = document.createElement('button');
+        moveDownBtn.type = 'button';
+        moveDownBtn.className = 'mini-btn';
+        moveDownBtn.setAttribute('data-move-down', '');
+        moveDownBtn.title = 'Move down';
+        moveDownBtn.textContent = '\u2193';
+        moveDownBtn.disabled = idx === galleryItems.length - 1;
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'mini-btn mini-btn--danger';
+        removeBtn.setAttribute('data-remove-item', '');
+        removeBtn.textContent = 'Remove';
+
+        moveBtns.append(moveUpBtn, moveDownBtn, removeBtn);
+        topRow.append(typeSel, statusBadge, moveBtns);
+
+        const altInput = document.createElement('input');
+        altInput.type = 'text';
+        altInput.className = 'gallery-input';
+        altInput.placeholder = 'Alt text (accessibility description)';
+        altInput.value = item.alt_text;
+        altInput.setAttribute('data-alt-input', '');
+
+        const capInput = document.createElement('input');
+        capInput.type = 'text';
+        capInput.className = 'gallery-input';
+        capInput.placeholder = 'Caption (optional)';
+        capInput.value = item.caption;
+        capInput.setAttribute('data-caption-input', '');
+
+        fields.append(topRow, altInput, capInput);
+        card.append(thumb, fields);
 
         typeSel.addEventListener('change', () => {
           item.media_type = typeSel.value as GalleryEntry['media_type'];
@@ -424,21 +506,21 @@ const serializedMedia = media.map((m) => ({
           item.caption = capInput.value;
         });
 
-        card.querySelector('[data-move-up]')?.addEventListener('click', () => {
+        moveUpBtn.addEventListener('click', () => {
           if (idx === 0) return;
           [galleryItems[idx - 1], galleryItems[idx]] = [galleryItems[idx], galleryItems[idx - 1]];
           reindexGallery();
           renderGallery();
         });
 
-        card.querySelector('[data-move-down]')?.addEventListener('click', () => {
+        moveDownBtn.addEventListener('click', () => {
           if (idx === galleryItems.length - 1) return;
           [galleryItems[idx], galleryItems[idx + 1]] = [galleryItems[idx + 1], galleryItems[idx]];
           reindexGallery();
           renderGallery();
         });
 
-        card.querySelector('[data-remove-item]')?.addEventListener('click', () => {
+        removeBtn.addEventListener('click', () => {
           if (item.isPersisted && item.id) {
             removedPersistedMediaIds.push(item.id);
           }

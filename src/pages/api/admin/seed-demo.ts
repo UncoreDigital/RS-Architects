@@ -26,14 +26,23 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   const auth = await requireAdminApi(request, cookies);
   if (!auth.ok) return auth.response;
 
+  const isProd = Boolean(import.meta.env?.PROD) || process.env.NODE_ENV === 'production';
+  if (isProd) {
+    return new Response(JSON.stringify({ error: 'Demo seeding is disabled in production.' }), {
+      status: 403,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
+    });
+  }
+
   const { data: existingRows, error: existingErr } = await auth.supabase
     .from('projects')
     .select('id, slug');
 
   if (existingErr) {
-    return new Response(JSON.stringify({ error: existingErr.message }), {
+    console.error('[RS Architects /api/admin/seed-demo POST] Database lookup error:', existingErr.code || 'UNKNOWN');
+    return new Response(JSON.stringify({ error: 'Unable to check existing projects.' }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
     });
   }
 
